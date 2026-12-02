@@ -1,0 +1,10 @@
+dataset,cond,asr,cer_capped_mean,cer_corpus,cer_corpus_nospace
+taps,fm_taps_avg4,whisper-small,0.1685,0.1716,0.1649
+taps,fm_taps_avg4,whisper-base,0.2048,0.207,0.2089
+taps,fm_taps_avg4,whisper-medium,0.1505,0.1532,0.143
+taps,fm_taps_avg4,whisper-large-v3-turbo,0.1312,0.1344,0.1224
+taps,fm_taps_avg4,whisper-ft,0.1,0.0997,0.0959
+taps,fm_taps_avg4,qwen3-asr-1.7b,0.0968,0.0984,0.084
+taps,fm_taps_avg4,xlsr-korean,0.1613,0.1614,0.1676
+taps,fm_taps_avg4,mms-1b-all,0.2842,0.2858,0.299
+taps,fm_taps_avg4,zipformer-ko,0.4328,0.4342,0.277
