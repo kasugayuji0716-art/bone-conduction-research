@@ -1,0 +1,325 @@
+% 短い版（5ページ）。9ページ版（../paper_asj7/main.tex、957f7eb）から、中心の主張だけを残した
+% 残したもの: 生成モデルの適応が9種で効くことと対照、CE-SE との融合の上乗せと対照、包絡と細部の切り分け、発話別EQ、VibraVox
+% 削ったもの: 疑似喉マイク、字母誤り率、時間マスク、音響特徴量、図2（スペクトログラム）、ステップ数の表
+% 2026-12-02: 独立レビューの指摘（../review_response/short_review_2026-12-02.md）を反映
+% 数値は9ページ版の表と本文、および results/GENERATIVE_RESULTS_2026-09-30.md §6.2（乱数初期値は1回の生成）から写した
+% ビルド: cd results/paper_asj7_short && tectonic -X compile main.tex
+\documentclass[xelatex,ja=standard,a4paper,twocolumn,10pt]{bxjsarticle}
+\geometry{top=18mm,bottom=18mm,left=22mm,right=22mm,columnsep=6mm}
+\setjamainfont[BoldFont={Hiragino Sans W6}]{Hiragino Mincho ProN}
+\setjasansfont[BoldFont={Hiragino Sans W6}]{Hiragino Sans W3}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=small,skip=3pt]{caption}
+\usepackage{cite}
+
+\pagestyle{empty}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{1.0ex plus .3ex}{.5ex}{\normalfont\large\sffamily\bfseries}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{.7ex plus .2ex}{.3ex}{\normalfont\normalsize\sffamily\bfseries}}
+\makeatother
+
+\newcommand{\figdir}{../figures}
+
+\begin{document}
+
+\twocolumn[{%
+  \begin{center}
+    {\Large\sffamily\bfseries 喉マイク音声の認識には，どんな前処理が効くのか\\[2pt]
+      ——事前学習済み生成モデルの適応とWhisper用音声強調の役割——\footnotemark}\\[8pt]
+    {春日　裕次（明治大学　総合数理学部　先端メディアサイエンス学科）}
+  \end{center}
+  \vspace{6pt}
+}]
+\footnotetext{What preprocessing helps throat-microphone speech recognition? Roles of pretrained generative restoration and Whisper-oriented speech enhancement, by KASUGA, Yuji (Meiji University).}
+
+%────────────────────────────────────────
+\section{はじめに}
+喉マイクは，頸部に当てて皮膚の振動を捉えるマイクである。口から空気中を伝わる音を捉える通常のマイク，つまり気導マイクと比べて，環境騒音を拾いにくいという特性がある。
+一方で，振動は首の組織を伝わる間に高域が弱まるので，喉マイクの音声は高域の情報が乏しい。
+韓国語の喉マイクと気導マイクの同時収録コーパス（Throat and Acoustic Pairing Speech; TAPS）\cite{taps}の喉マイク音声を，Whisper-small\cite{whisper}でそのまま認識すると，文字誤り率（Character Error Rate; CER）は0.447になる。
+同じ発話の気導マイク音声のCERは0.126であり，喉マイク音声のCERは気導マイク音声の3倍以上になる。
+
+音声を認識器に入力する前に変換する処理を，本稿では前処理と呼ぶ。
+代表的な前処理は音声強調（Speech Enhancement; SE）である。
+しかし，SEは信号の品質を改善しても，処理による歪みのために音声認識（Automatic Speech Recognition; ASR）を悪化させうることが知られている\cite{ochiai2024}。
+喉マイクでも，汎用の帯域拡張や声質変換がCERを悪化させたと報告されている\cite{yamanaka2026}。
+一方，Hauretら\cite{hauret2025rt}は，Kuら\cite{ku2024}の事前学習済みの音声復元モデルを，仏語のコーパスVibraVox\cite{vibravox}の喉マイク音声で追加学習した。そして，1種の音素認識器で誤りが減ったと報告した。
+また，凍結したASRの損失で前処理のモデルを学習する方法\cite{dissen2024}や，生成型と予測型のSEの出力を組み合わせる方法\cite{shi2024}もある。
+しかし，喉マイク音声について，入力の特徴量や学習方法が異なる複数の認識器で前処理を比べた報告や，ASRの損失で学習したSEを生成モデルと組み合わせた報告は，著者の調べた範囲では見当たらない。
+
+本稿の目的は次の3点を調べることである。
+1点目は，喉マイク音声に対して前処理が認識を助ける条件である。
+2点目は，ASRの損失で学習したSEの出力を生成モデルの出力に組み合わせたときに加わる改善である。
+3点目は，その改善がスペクトルのどの成分，つまり大まかな形と細かい凹凸のどちらから来るかである。
+評価には複数の認識器を用い，TAPSに加えてVibraVoxでも同じ手順を繰り返す。
+
+%────────────────────────────────────────
+\section{方法}
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{\figdir/method_overview_large.png}
+  \caption{手法の全体像。喉マイク音声を生成モデルとWhisper用SEの両方に通し，出力の振幅を融合して，複数の認識器で評価する}
+  \label{fig:overview}
+\end{figure}
+
+\subsection{生成モデルによる復元}
+\label{sec:gen}
+手法の全体像を図\ref{fig:overview}に示す。喉マイク音声を2つの前処理に通し，その出力を組み合わせてから認識する。
+1つ目の前処理には，NVIDIAが公開している音声復元モデル\cite{ku2024}を用いる。
+このモデルは，複素短時間フーリエ変換（Short-Time Fourier Transform; STFT）の係数を扱う24層のTransformerで，パラメータ数は4.3億である。
+英語約6万時間の音声で，マスクした区間を復元するタスクにより事前学習されている。
+
+喉マイクと気導マイクで同時に収録した音声の組を，以下では対データと呼ぶ。
+本稿では，喉マイク音声を条件，同時に収録した気導マイク音声を目標として，対データでこのモデルを追加学習する。
+この追加学習を適応と呼ぶ。適応ではASRの損失を用いない。
+推論では標準正規分布の雑音から出発し，フローマッチング\cite{lipman2023}の常微分方程式をEuler法の20ステップで解いて生成する。
+生成結果は出発点の雑音によって変わるので，$N=4$個のサンプルのSTFT振幅を平均してばらつきを抑え，位相には1つ目のサンプルのものを用いる。
+この出力を生成×4とする。
+
+\subsection{Whisper用SEと振幅の融合}
+\label{sec:fusion}
+2つ目の前処理には，TAPS\cite{taps}で公開されているSE-Conformer\cite{seconformer}を用いる。以下ではこれをTAPS SEと呼ぶ。
+TAPS SEは，TAPSのtrainセットで喉マイク音声を気導マイク音声に変換するように，再構成損失で学習されている。
+これを初期値として，次の損失$\mathcal{L}$で追加学習する。
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_\mathrm{r}(\hat{s}, a) + \lambda\, \mathcal{L}_\mathrm{c}(\hat{s}, y)
+  \label{eq:loss}
+\end{equation}
+ここで，$\hat{s}$はSEの出力，$a$は気導マイク音声，$y$は正解テキスト，$\lambda$は2つの損失の比を決める係数である。
+$\mathcal{L}_\mathrm{r}$は再構成損失で，TAPS SEの学習と同じく，波形のL1損失と多重解像度STFT損失\cite{pwg}の和とした。
+$\mathcal{L}_\mathrm{c}$は交差エントロピー（Cross Entropy; CE）の損失である。
+$\hat{s}$から，Whisperと同じ対数メルスペクトログラムを微分可能な形で求める。
+これをWhisper-smallに入力し，正解テキストのトークン列をデコーダに与えて，各トークンの予測の交差エントロピーを求める。
+Whisper-smallのパラメータは更新せず，$\mathcal{L}_\mathrm{c}$の勾配をWhisperを通してSEに伝える。
+このSEを，CE損失で学習したSEという意味でCE-SEと呼ぶ。
+学習のたびにWhisperを通して勾配を計算するので，計算量の少ないsmallモデルを用いた。
+
+生成×4とCE-SEの出力は，振幅の重み付き平均で組み合わせる。
+両者に窓長512点，シフト128点のHann窓でSTFTを行い，複素係数をそれぞれ$G(t,f)$，$C(t,f)$とする。$t$はフレーム，$f$は周波数ビンである。
+次式で振幅を重み付きで平均し，位相には$G$の位相を用いる。
+\begin{equation}
+  Y = \bigl\{(1-w)\,|G| + w\,|C|\bigr\}\, \exp(j\angle G)
+  \label{eq:fusion}
+\end{equation}
+$Y$は組み合わせた後の複素係数，$j$は虚数単位である。
+この操作を振幅の融合，または単に融合と呼ぶ。
+係数$\lambda$は$\{0, 0.1, 0.5, 1, 2, 5, 10\}$から，CE-SE側の重み$w$は$\{0.25, 0.5, 0.75\}$から，Whisper-smallでのdevセットのCERが最小になる値を選び，$\lambda=10$，$w=0.5$とした。
+
+\subsection{融合の対照と成分の切り分け}
+\label{sec:decomp}
+式\eqref{eq:fusion}の融合は2つの出力の振幅を平均するだけなので，認識が改善する理由は式からは分からない。そこで，比較のための条件を置いて理由を調べる。この比較のための条件を，以下では対照と呼ぶ。
+融合で生成×4から加わるCERの改善を，以下では上乗せと呼ぶ。
+
+上乗せが単に2つの出力を平均した効果かを調べるため，CE-SEの代わりに，CE損失を用いないSEを同じ方法で生成×4と融合する。
+用いるSEは3つである。TAPS SE，$\mathcal{L}_\mathrm{r}$だけで追加学習したSE（$\lambda=0$），および，自己教師あり学習（Self-Supervised Learning; SSL）で得た表現の平均二乗誤差（Mean Squared Error; MSE）を$\mathcal{L}_\mathrm{r}$に加えて学習したSEである。最後のSEをSSL-MSEと呼ぶ。
+SSL-MSEの表現にはWavLM-Large\cite{wavlm}の全層を用い，SEの出力と気導マイク音声の表現の誤差を層について平均した。この損失はSatoら\cite{sato2025}の損失を参考にした。
+SSLの項の係数は，CE-SEと比べられるように，SSLの項が$\mathcal{L}_\mathrm{r}$の約13〜14倍になるように決めた。この比は，CE-SEの$\lambda=10$での$\mathcal{L}_\mathrm{c}$の項の比と同じである。
+
+上乗せの由来は，融合と生成×4の対数振幅の差
+\begin{equation}
+  D(t,f) = \log|Y(t,f)| - \log|G(t,f)|
+\end{equation}
+を用いて調べる。
+無音は，パワーが発話内で最も強いフレームから40~dB以上低いフレームとする。生成×4の出力のフレームのパワーは，最も強いフレームから約10~dB下と約57~dB下に2つの山を持ち，40~dBはその間にある。
+上乗せが時間によらない周波数ごとの補正で再現できるかを調べるため，$D$を無音以外のフレームで時間平均した$\bar{D}(f)$を，すべてのフレームで生成×4の対数振幅に加える。
+平均は発話ごとにとるので，これは発話ごとのイコライザに当たる。以下では発話別EQと呼ぶ。
+
+包絡と細部の切り分けでは，上乗せがスペクトルの大まかな形と細かい凹凸のどちらによるかを調べる。
+ここで用いるケプストラムは，対数振幅スペクトルを逆フーリエ変換したもので，その時間に当たる軸をケフレンシーと呼ぶ。ケフレンシーの小さい成分は，スペクトルの大まかな形を表す。
+512点のSTFTでは，各フレームの$D$は0〜8~kHzの257個の周波数ビンからなる。これを逆フーリエ変換し，ケフレンシー0〜29点の成分だけを残してフーリエ変換したものを包絡$D_\mathrm{e}$，残り$D-D_\mathrm{e}$を細部とする。
+29点は16~kHzで約1.9~msで，基本周波数400~Hz以下の声のピッチ周期より短い。そのため，包絡には調波の細かい凹凸が入りにくい。
+包絡か細部の片方だけを，フレームごとに生成×4の対数振幅に加える。位相は生成×4のものに固定する。
+
+%────────────────────────────────────────
+\section{実験条件}
+\label{sec:setup}
+\begin{table}[t]
+  \centering
+  \caption{生成モデルの適応とCE-SEの学習の設定（TAPS）。dev損失（devセットでの式\eqref{eq:loss}の損失）}
+  \label{tab:hparams}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{lll}
+    \toprule
+    項目 & 生成モデル & CE-SE \\
+    \midrule
+    データ & trainセット4,000対 & 同左，15秒超は除く \\
+    バッチ & 6.14秒の切り出し8個 & 4発話 \\
+    学習率 & $10^{-4}$ & $3\times10^{-4}$ \\
+    学習の長さ & 2万回更新 & 最大50エポック \\
+    モデルの選択 & 最終ステップ & dev損失が最小 \\
+    打ち切り & なし & 5エポック改善なしで停止 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+TAPSの話者独立な分割を用いた。trainセットは40話者，devセットとtestセットは10話者ずつで，各話者100発話である。
+音声はすべて16~kHzで扱った。TAPSの喉マイク音声は8~kHzで収録された。
+VibraVoxは，体の表面に付けた複数のセンサとヘッドセットの気導マイクで同時に収録した仏語のコーパスである。本稿では，静かな環境での読み上げ音声speech\_cleanから，喉マイクと気導マイクの音声を用いた。
+trainセットは20,981対，testセットは21話者の3,064発話で，testセットの話者はtrainセットと重ならない。
+
+学習の設定を表\ref{tab:hparams}に示す。
+VibraVoxでも同じ手順で学習した。CE-SEは，TAPS SEを$\mathcal{L}_\mathrm{r}$だけでVibraVoxに合わせてから，仏語の正解テキストで学習した。$\lambda$，$w$，$N$はTAPSの値に固定した。
+学習のばらつきを見るため，CE-SEと生成モデルは，最初に学習したもの（以下，元の学習）に加えて，乱数のシードと数値精度を含む計算環境を変えて2回ずつ学習し直した。同じ回どうしを融合した。
+
+生成モデルの事前学習と適応の役割を見るため，対照を2つ置いた。
+1つ目は，同じ構造のモデルを乱数の初期値から，同じ2万回の更新だけTAPSで学習したものである。
+2つ目は，一方のコーパスで適応した生成モデルを，適応し直さずに他方のコーパスに用いたものである。
+どちらも1回の生成で評価した。
+前処理を行わず，喉マイク音声をそのまま認識する条件を，処理なしと呼ぶ。
+
+Whisperと同じ形式の対数メルスペクトログラムを入力とする次の6種を，Whisper系と呼ぶ。Whisper-small，base，medium，large-v3-turbo，Qwen3-ASR-1.7B\cite{qwen3asr}，およびファインチューニング（Fine-Tuning; FT）済みのFT Whisperである。
+FT Whisperは，TAPSのtrainセットの喉マイク音声と正解テキストで，Whisper-smallの全パラメータを学習したモデルである。学習率は$10^{-5}$，バッチは16で，devセットのCERが最小のエポックを用いた。
+これらと入力の特徴量や学習方法が異なる3種を，系統の異なる認識器と呼ぶ。
+MMS-1B\cite{mms}とXLSRは，波形を入力とし，コネクショニスト時系列分類（Connectionist Temporal Classification; CTC）で学習された認識器である。MMS-1Bには韓国語のアダプタを，XLSRにはXLSR-53\cite{xlsr}を韓国語でFTした公開モデルを用いた。
+Zipformer\cite{zipformer}は，韓国語の自発音声コーパスKsponSpeechで学習されたtransducer型の公開モデルである。
+Whisper系は言語を指定し，Whisperはビーム幅5のビームサーチで，CTCの2種とZipformerは貪欲法でデコードした。
+VibraVoxでは，韓国語だけのFT WhisperとZipformerを除き，XLSRとMMS-1Bを仏語版に替えた7種を用いた。
+
+CERは文字単位で数えた。韓国語ではハングルの音節1文字を1文字とし，仏語は小文字にした。句読点を除き，空白も1文字として数えた。発話ごとのCERを1.0で打ち切ってから，全発話で平均した。
+話者ごとの平均CERで，両側のWilcoxon符号順位検定を行った。
+条件の対ごとに，その対を評価したすべての認識器のp値をまとめてHolm法で補正した。有意水準は，補正後のp値に対して0.05とした。
+TAPSの10話者では，検定で取りうる最小のp値は約0.002で，9種で補正した後の最小値は0.018である。
+この補正は，本稿で試した条件の全体に対するものではない。また，融合を採用するかは，Whisper-small以外の認識器のtestセットの結果も見て決めた。そのため，TAPS上の分析は探索的である。
+
+%────────────────────────────────────────
+\section{実験結果}
+\subsection{前処理が効く条件}
+\label{sec:res_main}
+表\ref{tab:main}に各手法のCERを示す。
+生成×4は9種すべてでTAPS SEよりCERを下げた。
+FT Whisperでは，TAPS SEはCERを処理なしの0.138から0.146へ上げたが，生成×4は0.100，融合は0.092へ下げた。
+
+Whisper-smallで，乱数の初期値から学習したモデルのCERは，1回の生成で0.551だった。事前学習済みの重みから適応したモデルの1回の生成は0.180だった。
+VibraVoxで適応した生成モデルをTAPSに用いると，1回の生成で0.628だった。
+どちらも処理なしより高かった。処理なしは0.447で，後者と同時に認識し直した値は0.448だった。
+
+\begin{table}[t]
+  \centering
+  \caption{TAPS testのCER。太字は喉マイク入力の条件内での最小。なし（処理なし），TAPS（TAPS SE），W-FT（FT Whisper），Qwen3（Qwen3-ASR-1.7B），気導（同じ発話の気導マイク音声をそのまま認識した参考値で，3種のみ測定），*（損失・選択に使用）}
+  \label{tab:main}
+  \footnotesize
+  \setlength{\tabcolsep}{3.0pt}
+  \begin{tabular}{lcccccc}
+    \toprule
+    認識器 & なし & TAPS & CE-SE & 生成×4 & 融合 & 気導 \\
+    \midrule
+    W-small* & 0.447 & 0.230 & 0.196 & 0.169 & \textbf{0.163} & 0.126 \\
+    W-base & 0.655 & 0.273 & 0.267 & 0.205 & \textbf{0.201} & -- \\
+    W-medium & 0.337 & 0.196 & 0.169 & 0.150 & \textbf{0.144} & -- \\
+    W-turbo & 0.257 & 0.170 & 0.141 & 0.131 & \textbf{0.125} & 0.103 \\
+    W-FT & 0.138 & 0.146 & 0.121 & 0.100 & \textbf{0.092} & -- \\
+    Qwen3 & 0.243 & 0.136 & 0.114 & 0.097 & \textbf{0.094} & 0.072 \\
+    \midrule
+    XLSR & 0.584 & 0.222 & 0.279 & \textbf{0.161} & 0.163 & -- \\
+    MMS-1B & 0.497 & 0.350 & 0.354 & \textbf{0.284} & 0.285 & -- \\
+    Zipformer & 0.997 & 0.542 & 0.791 & \textbf{0.433} & 0.483 & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{ASR損失で学習したSEとの融合}
+融合は，Whisper系6種すべてで生成×4よりCERを1.8〜8.0\%下げた。
+small，medium，turbo，FTでは，元の学習と学習し直した2回の計3回とも有意で，補正後のp値は0.018〜0.020だった。baseは3回中1回だけ有意で，Qwen3はどの回も有意でなかった。
+Zipformerでは，元の学習の融合が生成×4よりCERを11.7\%上げ，有意だった。学習し直した2回では上昇は1.2\%と1.6\%で，有意でなかった。
+
+表\ref{tab:why}に対照と切り分けの結果を示す。
+TAPS SEや$\lambda=0$のSEとの融合は，Whisper系で生成×4から$-1.7$〜$+3.1$\%の変化で，改善と悪化が混在した。
+CE-SEとの融合のCERは，これら2つの融合より，Whisper系6種すべてで有意に低かった。
+SSL-MSEとの融合でも，turboとFTでは生成×4より有意にCERが下がった。
+
+発話別EQは，Whisper系で生成×4から$\pm2$\%以内の変化で，有意でなかった。
+細部だけを加えても，どの認識器でも有意な改善はなかった。
+包絡だけを加えると，medium，turbo，FTで生成×4より約3〜4\%下がり，有意だった。この下がり幅は，融合の上乗せの約5--9割に当たる。この割合は点推定である。
+Zipformerでは，発話別EQだけで生成×4より3.6\%下がったが，包絡だけを加えると17.7\%上がり，融合より悪化した。
+
+\begin{table}[t]
+  \centering
+  \caption{上乗せの対照と切り分け（元の学習，TAPS test，CER）。+TAPS，+$\lambda$0，+SSL，+CE（それぞれTAPS SE，$\mathcal{L}_\mathrm{r}$だけで学習したSE，SSL-MSE，CE-SEを生成×4と融合したもの。+CEは表\ref{tab:main}の融合），EQ（発話別EQ），包絡・細部（融合と生成×4の対数振幅の差の包絡・細部だけを加えたもの），--（未評価）。W-baseは本文のみ}
+  \label{tab:why}
+  \scriptsize
+  \setlength{\tabcolsep}{1.3pt}
+  \begin{tabular}{lcccccccc}
+    \toprule
+    認識器 & 生成×4 & +TAPS & +$\lambda$0 & +SSL & +CE & EQ & 包絡 & 細部 \\
+    \midrule
+    W-small* & 0.169 & 0.172 & 0.172 & 0.168 & 0.163 & 0.170 & 0.166 & 0.169 \\
+    W-medium & 0.150 & 0.150 & 0.151 & 0.147 & 0.144 & 0.151 & 0.146 & 0.151 \\
+    W-turbo & 0.131 & 0.130 & 0.129 & 0.128 & 0.125 & 0.131 & 0.126 & 0.132 \\
+    W-FT & 0.100 & 0.099 & 0.098 & 0.095 & 0.092 & 0.100 & 0.096 & 0.099 \\
+    Qwen3 & 0.097 & 0.099 & 0.100 & 0.096 & 0.094 & 0.096 & 0.097 & 0.099 \\
+    \midrule
+    Zipformer & 0.433 & -- & -- & -- & 0.483 & 0.417 & 0.510 & 0.444 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{VibraVoxでの評価}
+表\ref{tab:vbx}にVibraVox testのCERを示す。
+TAPSで適応した生成モデルをそのまま用いると，Whisper系5種のすべてで処理なしよりCERが上がった。
+VibraVoxで適応し直すと，生成×4は7種すべてで処理なしよりCERを70〜82\%下げ，補正後のp値は7種とも0.001未満だった。
+融合は，生成×4より点推定でさらに3〜15\%CERを下げ，base以外の6種で有意だった。
+TAPSと異なり，融合は仏語のXLSRとMMS-1BのCERも下げた。
+
+\begin{table}[t]
+  \centering
+  \caption{VibraVox testのCER（仏語，7種）。太字は各列の最小。TAPSで適応（TAPSで適応した生成モデルをそのまま使用），W-s・W-b・W-m・W-t（Whisper-small・base・medium・turbo），MMS（MMS-1B），--（未評価）}
+  \label{tab:vbx}
+  \footnotesize
+  \setlength{\tabcolsep}{1.2pt}
+  \begin{tabular}{lccccccc}
+    \toprule
+    条件 & W-s & W-b & W-m & W-t & Qwen3 & XLSR & MMS \\
+    \midrule
+    処理なし & 0.422 & 0.536 & 0.366 & 0.269 & 0.242 & 0.275 & 0.258 \\
+    TAPSで適応 & 0.559 & 0.594 & 0.542 & 0.497 & 0.454 & -- & -- \\
+    \midrule
+    生成×4 & 0.087 & 0.123 & 0.067 & 0.053 & 0.046 & 0.063 & 0.076 \\
+    融合 & \textbf{0.079} & \textbf{0.119} & \textbf{0.059} & \textbf{0.045} & \textbf{0.041} & \textbf{0.058} & \textbf{0.067} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%────────────────────────────────────────
+\section{考察と限界}
+1点目の目的である，前処理が認識を助ける条件について述べる。
+今回比較した条件では，対象の喉マイクで適応した事前学習済みの生成モデルは，認識器の系統によらずCERを下げた。
+一方，TAPS SEはFT WhisperのCERを上げた。SEが認識を悪化させうるという報告\cite{ochiai2024}と同じ向きの結果である。
+乱数初期値から学習したときや，別の喉マイクで適応したままのときは，Whisper-smallで処理なしよりCERが上がった。
+ただし，事前学習済みのモデルを適応せずに用いる条件は評価しておらず，事前学習と適応のそれぞれが必要かは示していない。
+乱数初期値との比較から言えるのは，同じ2万回の更新では，事前学習済みの重みから始めたときにだけ，この規模のモデルが約10時間の対データで有効になったことである。
+
+2点目の上乗せについて，CE損失による学習は上乗せを大きくした。しかし，CE損失を用いないSSL-MSEとの融合でも一部の認識器で上乗せが得られたので，CE損失は上乗せの必要条件ではない。
+
+3点目の上乗せの成分について，上乗せは発話別EQでは再現しなかった。
+包絡だけを加えると，medium，turbo，FTでは上乗せの約5--9割が得られた。
+これらの認識器では，上乗せの多くが，フレームごとに変わるスペクトルの大まかな形の変化から生じている可能性がある。ただし，割合は点推定で，包絡だけと融合の差が有意でないことは，両者が同等であることを示すものではない。
+包絡の成分は，Zipformerには逆に働き，CERを上げた。ただし，Zipformerの悪化の大きさは学習ごとに変わり，元の学習以外では有意でなかった。
+VibraVoxでは，融合は仏語のXLSRとMMS-1BのCERも下げた。系統の異なる認識器への影響の正負はデータセットによって変わり，原因は特定できていない。
+
+限界として，今回は喉マイクごとに対データで適応した。一方のコーパスで適応した生成モデルを他方に用いると，処理なしよりCERが上がった。言語と機器が同時に変わっており，両者の寄与は分けていない。未知の機器への汎化は示せていない。
+評価は収録音声のみで，喉マイクを使う主な理由である騒音下での効果は調べていない。
+生成モデルの推論には，平均約9秒の発話1つあたり約4.1秒かかった。この時間はモデルの読み込みを含む一括処理の時間である。
+上乗せの分解は元の学習についての結果である。
+
+%────────────────────────────────────────
+\section{まとめ}
+喉マイク音声の前処理が認識を助ける条件と，上乗せに関わるスペクトルの成分を，TAPSで9種，VibraVoxで7種の認識器を用いて調べた。
+事前学習済みの生成モデルを対象の喉マイクで適応すると，FT Whisperを含む9種すべての認識器でCERが下がった。
+VibraVoxでも，適応した生成モデルは7種すべてでCERを70〜82\%下げた。
+Whisperの損失で学習したSEとの融合は，Whisper-small，medium，turbo，FT Whisperで，3回の学習すべてで生成×4よりCERを有意に下げた。
+その上乗せの多くは融合と生成×4の差の包絡から生じており，同じ成分はZipformerのCERを上げた。
+未知の機器への汎化と，騒音下での評価が今後の課題である。
+
+\footnotesize
+\let\oldbibitem\bibitem
+\renewcommand{\bibitem}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\oldbibitem}
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
