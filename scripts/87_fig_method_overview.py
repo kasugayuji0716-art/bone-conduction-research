@@ -40,7 +40,7 @@ if LARGE:
 
     ax.text(5, 35, '喉マイク\n音声', ha='center', va='center', fontsize=FS[2], weight='bold', linespacing=1.2)
     box(12.5, 43, 49, 24, '生成モデル（2.1節）', 'TAPSで適応\n4回生成し振幅を平均', NAVY)
-    box(12.5, 3, 49, 24, 'Whisper用SE（2.2節）', 'Whisper-smallの\nCE損失で学習', BLUE)
+    box(12.5, 3, 49, 24, 'Whisper用SE（2.2節）', 'Whisper-smallの\n交差エントロピー\n損失で学習', BLUE)
     box(67, 17, 18, 36, '振幅の\n融合', '位相は\n生成側', NAVY)
     ax.text(95, 35, '認識器\n9種', ha='center', va='center', fontsize=FS[2], weight='bold', linespacing=1.2)
     arrow(9.5, 39, 11.0, 50); arrow(9.5, 31, 11.0, 20)

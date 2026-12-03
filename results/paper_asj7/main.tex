@@ -99,7 +99,7 @@ $\mathcal{L}_\mathrm{r}$は再構成損失で，TAPS SEの学習と同じく，�
 $\mathcal{L}_\mathrm{c}$は交差エントロピー（Cross Entropy; CE）の損失である。
 $\hat{s}$からWhisperと同じ対数メルスペクトログラムを微分可能な形で求めてWhisper-small\cite{whisper}に入力し，正解テキストのトークン列をデコーダに与えて，各トークンの予測の交差エントロピーを求める。言語は韓国語に指定する。
 Whisper-smallのパラメータは更新せず，$\mathcal{L}_\mathrm{c}$の勾配をWhisperを通してSEに伝える。
-このSEを，CE損失で学習したSEという意味でCE-SEと呼ぶ。
+このSEが図\ref{fig:overview}のWhisper用SEである。以下では，CE損失で学習したSEという意味でCE-SEと呼ぶ。
 学習のたびにWhisperを通して勾配を計算するので，計算量の少ないsmallモデルを用いた。
 
 生成×4とCE-SEの出力は，振幅の重み付き平均で組み合わせる。
