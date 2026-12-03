@@ -172,30 +172,77 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
   </section>
 
   <section class="step" aria-labelledby="s2">
-    <h2 id="s2"><span class="n">2</span>その差は、周波数ごとの固定の補正で再現できるか</h2>
-    <div class="toggle" role="group" aria-label="足す補正の種類">
-      <button type="button" id="m-frame" aria-pressed="true">フレームごとの D</button>
-      <button type="button" id="m-mean" aria-pressed="false">平均ゲイン（全フレーム同じ）</button>
+    <h2 id="s2"><span class="n">2</span>D は表。横に平均すると、補正が1本になる</h2>
+    <div class="toggle" role="group" aria-label="生成×4 に足す補正">
+      <button type="button" id="m-frame" aria-pressed="true">融合：フレームごとの D</button>
+      <button type="button" id="m-mean" aria-pressed="false">平均ゲイン：どの列も同じ</button>
     </div>
     <div class="card scroll">
-      <svg viewBox="0 0 760 330" role="img" aria-label="D を時間で平均すると、周波数ごとに 1 つの値になる。その値を全フレームに足すと、どの列も同じ形になる" data-script="">
-        <text x="56" y="40" text-anchor="end" class="ts">周波数 ↑</text>
-        <g id="g4"></g>
-        <text x="460" y="272" text-anchor="end" class="ts">時間（フレーム）→</text>
-        <path d="M470 150 L534 150" class="ar a"/>
-        <text x="502" y="136" text-anchor="middle" class="tm">平均</text>
-        <text x="620" y="40" text-anchor="middle" class="t">時間で平均した D</text>
-        <line x1="620" y1="46" x2="620" y2="254" class="ln"/>
-        <g id="bars2"></g>
-        <text x="620" y="276" text-anchor="middle" class="ts">周波数ごとに1つの値</text>
-        <text id="read2" x="60" y="312" class="t">フレームごとの D：列ごとに形が違う。</text>
+      <svg viewBox="0 0 760 330" role="img" aria-label="D は周波数と時間の表。周波数ごとに横に平均すると、右端の1列になる。平均ゲインでは、この1列を全フレームに同じだけ足す">
+        <text x="230" y="34" text-anchor="middle" class="t">差 D（各フレームに足す値）</text>
+        <text x="610" y="34" text-anchor="middle" class="t" style="fill:var(--acc)">横に平均</text>
+        <g id="tabD"></g>
+        <path d="M520 155 L566 155" class="ar a"/>
+        <text x="20" y="300" class="ts">＋：融合が強めた（緑）　−：弱めた（灰色）</text>
+        <text id="read2" x="20" y="322" class="t">融合：フレームごとに、足す値が違う。</text>
+        <text x="740" y="322" text-anchor="end" class="tm">例：作り物の数値</text>
       </svg>
     </div>
-    <p class="cap">D を<b>時間で平均</b>すると、周波数ごとに1つの補正値ができます。これを全フレームに足したものが<b>平均ゲイン</b>で、同じ発話の融合から求めたものが<b>発話別EQ</b>です。</p>
+    <p class="cap">D は、周波数とフレームの<b>表</b>です。周波数ごとに<b>横に平均</b>すると、補正が1列だけになります。これを全フレームに同じだけ足すのが<b>平均ゲイン</b>で、イコライザを一度合わせて最後まで固定するのと同じです。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2b">
+    <h2 id="s2b"><span class="n">3</span>平均のとり方は3通り。どれも効かなかった</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="平均ゲインの3通り。dev セットで求めた1本を全発話に、フレームの種類ごとの2本を使い分け、発話ごとに1本（発話別EQ）。3通りとも Whisper 系で生成×4 から ±2% 以内で、有意な改善はなかった">
+        <g id="three"></g>
+        <rect x="20" y="262" width="720" height="52" rx="10" class="lavf"/>
+        <text x="380" y="286" text-anchor="middle" class="t">結果：3通りとも、Whisper 系で生成×4 から ±2% 以内。有意な改善なし。</text>
+        <text x="380" y="306" text-anchor="middle" class="ts">答えを見て作る発話別EQ でも効かない → 上乗せは、時間とともに変わる補正から来ている</text>
+      </svg>
+    </div>
+    <p class="cap">右へ行くほど、平均ゲインに有利な作り方です。<b>発話別EQ</b> はその発話の融合そのものから求めますが、それでも効きませんでした。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2c">
+    <h2 id="s2c"><span class="n">4</span>ケプストラムは、曲線の中の「波の速さ」を数える</h2>
+    <div class="toggle" role="group" aria-label="見る成分">
+      <button type="button" id="w-sum" aria-pressed="true">元の曲線</button>
+      <button type="button" id="w-slow" aria-pressed="false">ゆっくりした波</button>
+      <button type="button" id="w-fast" aria-pressed="false">速い波</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 420" role="img" aria-label="1フレームの対数振幅の曲線は、周波数の軸の上でゆっくり変わる波と、250 Hz ごとにくり返す速い波の和。ケプストラムは、それぞれの速さの波がどれだけ入っているかを棒で示す。横軸がケフレンシー">
+        <text x="100" y="24" text-anchor="end" class="ts">1フレーム</text>
+        <rect x="110" y="34" width="620" height="120" rx="6" class="s" style="stroke-width:1.5"/>
+        <text x="100" y="98" text-anchor="end" class="t">対数振幅</text>
+        <path id="wv-sum" class="sl" style="stroke-width:2"/>
+        <path id="wv-slow" class="sl" style="stroke:var(--acc);stroke-width:3.5;opacity:0"/>
+        <path id="wv-fast" class="sl" style="stroke-width:2;opacity:0"/>
+        <text x="113" y="172" text-anchor="middle" class="tm">0</text>
+        <text x="420" y="172" text-anchor="middle" class="tm">4 kHz</text>
+        <text x="728" y="172" text-anchor="middle" class="tm">8 kHz</text>
+        <text x="730" y="190" text-anchor="end" class="ts">周波数 →</text>
+        <text id="wread" x="110" y="214" class="t">元の曲線は、ゆっくりした波と速い波の和。</text>
+        <text x="100" y="290" text-anchor="end" class="t">ケプストラム</text>
+        <g id="wbars"></g>
+        <line x1="110" y1="330" x2="730" y2="330" class="ln"/>
+        <text x="113" y="350" text-anchor="middle" class="tm">0</text>
+        <text x="303" y="350" text-anchor="middle" class="tm">29 点</text>
+        <text x="368" y="350" text-anchor="middle" class="tm">40 点</text>
+        <text x="523" y="350" text-anchor="middle" class="tm">64 点</text>
+        <text x="303" y="368" text-anchor="middle" class="tm">1.9 ms</text>
+        <text x="368" y="368" text-anchor="middle" class="tm">2.5 ms</text>
+        <text x="523" y="368" text-anchor="middle" class="tm">4 ms</text>
+        <text x="730" y="392" text-anchor="end" class="ts">ケフレンシー（波の速さ）→</text>
+        <text x="110" y="412" class="ts">左ほどゆっくりした波、右ほど速い波。棒の高さは、その速さの波の強さ。</text>
+      </svg>
+    </div>
+    <p class="cap">ケプストラムは、対数振幅の曲線を<b>波の和</b>として見たときの、各速さの波の強さです。その横軸が<b>ケフレンシー</b>で、周波数の上で何 Hz ごとにくり返すかの逆数なので、時間の単位になります。</p>
   </section>
 
   <section class="step" aria-labelledby="s3">
-    <h2 id="s3"><span class="n">3</span>差を、ゆるやかな形と細かい凹凸に分ける</h2>
+    <h2 id="s3"><span class="n">5</span>差を、ゆるやかな形と細かい凹凸に分ける</h2>
     <div class="slide">
       <label for="q">残すケフレンシー</label>
       <input type="range" id="q" min="0" max="95" step="1" value="29">
@@ -234,7 +281,7 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
   </section>
 
   <section class="step" aria-labelledby="s4">
-    <h2 id="s4"><span class="n">4</span>包絡だけで、融合の改善の約5〜9割が出た</h2>
+    <h2 id="s4"><span class="n">6</span>包絡だけで、融合の改善の約5〜9割が出た</h2>
     <div class="toggle" role="group" aria-label="認識器">
       <button type="button" id="r-small" aria-pressed="false">W-small</button>
       <button type="button" id="r-medium" aria-pressed="true">W-medium</button>
@@ -258,7 +305,7 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
   </section>
 
   <section class="step" aria-labelledby="s5">
-    <h2 id="s5"><span class="n">5</span>Zipformer では、同じ包絡が逆に働いた</h2>
+    <h2 id="s5"><span class="n">7</span>Zipformer では、同じ包絡が逆に働いた</h2>
     <div class="card scroll">
       <svg viewBox="0 0 760 410" role="img" aria-label="W-medium では包絡だけが CER を下げ、Zipformer では包絡だけが CER を大きく上げる。Zipformer で下がるのは発話別EQだけ">
         <text x="250" y="30" text-anchor="middle" class="tb">W-medium</text>
@@ -315,11 +362,11 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
       <div><dt><i></i>CER</dt><dd>文字誤り率。認識結果の文字の誤りの割合で、小さいほどよい。</dd></div>
       <div><dt><i></i>対数振幅</dt><dd>STFT の振幅の対数。時間 × 周波数のマスごとに求める。</dd></div>
       <div><dt><i style="background:var(--acc)"></i>差 D</dt><dd>融合の対数振幅から、生成×4 の対数振幅を引いた値。D = log|Y| − log|G|。</dd></div>
-      <div><dt><i></i>平均ゲイン</dt><dd>D を、無音以外のフレームで時間平均した周波数ごとの値。生成×4 の対数振幅に足す。</dd></div>
+      <div><dt><i></i>平均ゲイン</dt><dd>D を、無音以外のフレームで時間平均した周波数ごとの値。全フレームに同じだけ足す。dev セットで、フレームの種類ごとに、発話ごとにの3通りで求めた。</dd></div>
       <div><dt><i></i>発話別EQ</dt><dd>同じ発話の融合から求めた平均ゲイン。発話ごとのイコライザ。</dd></div>
       <div><dt><i></i>無音フレーム</dt><dd>発話内で最も強いフレームより、パワーが 40 dB 以上低いフレーム。生成×4 のフレームのパワーは、約 10 dB 下と約 57 dB 下に山を持ち、40 dB はその間にある。</dd></div>
-      <div><dt><i></i>ケプストラム</dt><dd>対数振幅のスペクトルを、逆フーリエ変換したもの。論文では 512 点で求める。</dd></div>
-      <div><dt><i></i>ケフレンシー</dt><dd>ケプストラムの横軸で、時間に当たる。小さい成分はスペクトルの大まかな形を表す。</dd></div>
+      <div><dt><i></i>ケプストラム</dt><dd>1フレームの対数振幅の曲線を、速さの違う波の和と見たときの、各速さの波の強さ。曲線を逆フーリエ変換して求める。論文では 512 点で求める。</dd></div>
+      <div><dt><i></i>ケフレンシー</dt><dd>ケプストラムの横軸。波が周波数の上で何 Hz ごとにくり返すかの逆数で、時間の単位になる。例：250 Hz ごとにくり返す縞は 4 ms（16 kHz で 64 点）。小さい値はスペクトルの大まかな形を表す。</dd></div>
       <div><dt><i style="background:var(--acc)"></i>包絡</dt><dd>D のケフレンシー 0〜29 点の成分だけを残した、ゆるやかな形。29 点は 16 kHz で約 1.9 ms で、ピッチ周期の 2.5 ms 以上より短い。</dd></div>
       <div><dt><i style="background:var(--foreground)"></i>細部</dt><dd>D から包絡を引いた残り。包絡と細部を両方足すと、融合の対数振幅に戻る。</dd></div>
       <div><dt><i></i>W-small など</dt><dd>Whisper 系の認識器。W-turbo は large-v3-turbo、W-FT は FT 済みの Whisper。論文は Qwen3 も Whisper 系に数える。</dd></div>
@@ -328,7 +375,7 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
     </dl></div>
   </section>
 
-  <p class="foot">内容は卒論の長い版 <code>results/paper_asj7/main.tex</code> の 2.5 節（<code>sec:decomp</code>、145〜166 行）、4.4 節（<code>sec:res_decomp</code>、386〜402 行）、表7（<code>tab:why</code>、404〜419 行）、考察（500〜505 行）から。p 値は表（<code>tab:stat</code>、330〜358 行）から。短い版 <code>results/paper_asj7_short/main.tex</code> の 132〜136 行と 237〜240 行、303 行も使った。数値は元の学習の TAPS test。手順 1 と 2 のマス目と、手順 3 の曲線は、説明用の模式図で例。手順 4、5 とクイズの CER と p 値は論文の表そのまま。</p>
+  <p class="foot">内容は卒論の長い版 <code>results/paper_asj7/main.tex</code> の 2.5 節（<code>sec:decomp</code>、144〜177 行）、4.4 節（<code>sec:res_decomp</code>、386〜404 行。平均ゲインの3通りは 389 行）、表7（<code>tab:why</code>、405〜422 行）、考察（500〜505 行）から。p 値は表（<code>tab:stat</code>、330〜358 行）から。短い版 <code>results/paper_asj7_short/main.tex</code> の 132〜136 行と 237〜240 行、303 行も使った。数値は元の学習の TAPS test。手順 1 のマス目、手順 2 の数値、手順 3 の曲線の形、手順 4 と 5 の曲線は、説明用の模式図で例（手順 4 と 5 のケプストラムは、その例の曲線から実際に計算した）。手順 3 の「±2% 以内」、手順 6、7 とクイズの CER と p 値は論文の値そのまま。</p>
 </div>
 </main>
 
@@ -361,31 +408,102 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
     return fn => cells.forEach(({ c, r, p, n }) => { const o = fn(c, r); p.style.opacity = o[0].toFixed(2); n.style.opacity = o[1].toFixed(2); });
   }
 
-  // Steps 1 and 2: a schematic D. Row 0 is the lowest frequency. Not measured data.
+  // Step 1: a schematic D. Row 0 is the lowest frequency. Not measured data.
   const NC = 14, NR = 8;
   const shapeR = [0.6, 0.75, 0.5, 0.15, -0.2, -0.45, -0.55, -0.3];
   const dv = (c, r) => clamp(0.8 * shapeR[r] + 0.45 * Math.sin(c * 0.9 + r * 1.3) * (0.6 + 0.4 * Math.cos(c * 0.35)), -1, 1);
-  const meanR = r => { let s = 0; for (let c = 0; c < NC; c++) s += dv(c, r); return s / NC; };
   const gv = (c, r) => clamp(0.15 + 0.8 * Math.exp(-r / 3.5) * (0.55 + 0.45 * Math.sin(c * 0.8 + 0.5)) + 0.15 * Math.sin(r * 1.7 + c * 0.4), 0, 1);
   const yv = (c, r) => clamp(gv(c, r) + 0.25 * dv(c, r), 0, 1);
   const fnD = (c, r) => { const d = dv(c, r); return [Math.max(d, 0) * 0.9, Math.max(-d, 0) * 0.9]; };
-  const fnM = (c, r) => { const d = meanR(r); return [Math.max(d, 0) * 0.9, Math.max(-d, 0) * 0.9]; };
-  heat('g1', 40, 70, 190, 120, NC, NR)((c, r) => [0.08 + 0.85 * yv(c, r), 0]);
+    heat('g1', 40, 70, 190, 120, NC, NR)((c, r) => [0.08 + 0.85 * yv(c, r), 0]);
   heat('g2', 290, 70, 190, 120, NC, NR)((c, r) => [0, 0.08 + 0.85 * gv(c, r)]);
   heat('g3', 540, 70, 190, 120, NC, NR)(fnD);
 
-  const setGrid2 = heat('g4', 60, 50, 400, 200, NC, NR);
-  setGrid2(fnD);
-  const b2 = document.getElementById('bars2');
-  for (let r = 0; r < NR; r++) {
-    const m = meanR(r), w = Math.abs(m) * 72, cy = 250 - (r + 0.5) * 25;
-    el('rect', { x: (m >= 0 ? 620 : 620 - w).toFixed(1), y: (cy - 8).toFixed(1), width: w.toFixed(1), height: 16, rx: 3, class: m >= 0 ? 'acc' : 'ink' }, b2);
-  }
+  // Step 2: D as a small table of example numbers, and its row averages (the average gain).
+  const TV = [[0.6, -0.2, 0.4, 0.0], [0.1, 0.3, -0.1, 0.1], [-0.3, -0.1, -0.2, -0.2]];
+  const TROW = ['高い周波数', '中くらい', '低い周波数'];
+  const tavg = TV.map(r => r.reduce((a, b) => a + b, 0) / r.length);
+  const tg = document.getElementById('tabD'), tcells = [];
+  const fmt = v => (v > 0.001 ? '+' : v < -0.001 ? '−' : '±') + Math.abs(v).toFixed(1);
+  const paint = (c, v) => { c.r.setAttribute('class', v >= 0 ? 'acc' : 'ink'); c.r.style.opacity = (0.12 + Math.min(1, Math.abs(v) / 0.6) * 0.55).toFixed(2); c.t.textContent = fmt(v); };
+  [0, 1, 2, 3].forEach(j => { const t = el('text', { x: 158 + j * 82, y: 66, 'text-anchor': 'middle', class: 'ts' }, tg); t.textContent = 'フレーム' + (j + 1); });
+  const ta = el('text', { x: 610, y: 66, 'text-anchor': 'middle', class: 'ts' }, tg); ta.textContent = '平均';
+  TV.forEach((row, i) => {
+    const y = 80 + i * 58;
+    const lb = el('text', { x: 108, y: y + 31, 'text-anchor': 'end', class: 't' }, tg); lb.textContent = TROW[i];
+    row.forEach((v, j) => {
+      const r = el('rect', { x: 120 + j * 82, y, width: 76, height: 48, rx: 6 }, tg);
+      const t = el('text', { x: 158 + j * 82, y: y + 31, 'text-anchor': 'middle', class: 'tb' }, tg);
+      const c = { r, t, v, i }; paint(c, v); tcells.push(c);
+    });
+    const r = el('rect', { x: 576, y, width: 68, height: 48, rx: 6 }, tg);
+    const t = el('text', { x: 610, y: y + 31, 'text-anchor': 'middle', class: 'tb' }, tg);
+    paint({ r, t }, tavg[i]);
+  });
   const m2 = { frame: document.getElementById('m-frame'), mean: document.getElementById('m-mean') };
-  const READ2 = { frame: 'フレームごとの D：列ごとに形が違う。', mean: '平均ゲイン：どの列も同じ形になる。' };
+  const READ2 = { frame: '融合：フレームごとに、足す値が違う。', mean: '平均ゲイン：どのフレームにも、右端の平均を足す。' };
   Object.entries(m2).forEach(([k, b]) => b.addEventListener('click', () => {
-    press(m2, k); setGrid2(k === 'mean' ? fnM : fnD); document.getElementById('read2').textContent = READ2[k];
+    press(m2, k); tcells.forEach(c => paint(c, k === 'mean' ? tavg[c.i] : c.v));
+    document.getElementById('read2').textContent = READ2[k];
   }));
+
+  // Step 3: the three ways to make the average gain. Curve shapes are schematic.
+  const tg3 = document.getElementById('three');
+  const curve = (x, y, vals, cls, w) => { let d = ''; vals.forEach((v, i) => { d += (i ? 'L' : 'M') + (x + i * w / (vals.length - 1)).toFixed(1) + ' ' + (y - v * 9).toFixed(1) + ' '; }); return el('path', { d, class: 'sl', style: 'stroke-width:2.5' + (cls ? ';stroke:' + cls : '') }, tg3); };
+  const SH = [[0, 0.8, 0.3, -0.4, -0.8, -0.2], [0.6, 0.1, -0.6, 0.2, 0.7, 0.1], [-0.5, 0.4, 0.9, 0.3, -0.3, -0.7]];
+  const P3 = [
+    { t: 'dev セットで求める', s: '1本を全発話に使う', k: 0 },
+    { t: 'フレームの種類ごと', s: '緑は有声用、もう1本は無声用', k: 1 },
+    { t: '発話別EQ', s: 'その発話の融合から1本ずつ', k: 2 },
+  ];
+  P3.forEach((p, n) => {
+    const x = 20 + n * 245;
+    el('rect', { x, y: 10, width: 230, height: 238, rx: 10, class: 's', style: 'stroke-width:1.5' }, tg3);
+    const a = el('text', { x: x + 115, y: 40, 'text-anchor': 'middle', class: 't' }, tg3); a.textContent = p.t;
+    const b = el('text', { x: x + 115, y: 62, 'text-anchor': 'middle', class: 'ts' }, tg3); b.textContent = p.s;
+    [0, 1, 2].forEach(u => {
+      const y = 82 + u * 54;
+      el('rect', { x: x + 12, y, width: 206, height: 44, rx: 6, class: 'lavf' }, tg3);
+      const l = el('text', { x: x + 22, y: y + 27, class: 'ts' }, tg3); l.textContent = '発話' + (u + 1);
+      if (p.k === 0) curve(x + 84, y + 22, SH[0], 'var(--acc)', 120);
+      if (p.k === 1) { curve(x + 84, y + 22, SH[0], 'var(--acc)', 56); curve(x + 148, y + 22, SH[1], '', 56); }
+      if (p.k === 2) curve(x + 84, y + 22, SH[u], 'var(--acc)', 120);
+    });
+  });
+
+  // Step 4: one frame of log magnitude = a slow wave (envelope) + a fast ripple every 250 Hz (8 bins).
+  // The cepstrum below is computed for real from this curve (512 points, 257 bins).
+  const WB = 257, WQ = 96, slowW = [], fastW = [], sumW = [];
+  for (let k = 0; k < WB; k++) {
+    slowW[k] = 3.2 * Math.exp(-((k - 30) ** 2) / (2 * 22 * 22)) + 2.2 * Math.exp(-((k - 120) ** 2) / (2 * 34 * 34)) - 2.4 * k / 256;
+    fastW[k] = 0.9 * Math.cos(2 * Math.PI * k * 64 / 512);
+    sumW[k] = slowW[k] + fastW[k];
+  }
+  const wm = sumW.reduce((a, b) => a + b, 0) / WB;
+  const wx = k => 110 + k / 256 * 620;
+  const wpath = (arr, off) => { let d = ''; arr.forEach((v, k) => { d += (k ? 'L' : 'M') + wx(k).toFixed(1) + ' ' + (94 - (v - off) * 10.5).toFixed(1) + ' '; }); return d; };
+  const pS = document.getElementById('wv-sum'), pSl = document.getElementById('wv-slow'), pF = document.getElementById('wv-fast');
+  pS.setAttribute('d', wpath(sumW, wm)); pSl.setAttribute('d', wpath(slowW, wm)); pF.setAttribute('d', wpath(fastW, 0));
+  const WC = [];
+  for (let n = 0; n < WQ; n++) { let s = (sumW[0] - wm) + (sumW[256] - wm) * (n % 2 ? -1 : 1); for (let k = 1; k < 256; k++) s += 2 * (sumW[k] - wm) * Math.cos(2 * Math.PI * k * n / 512); WC[n] = s / 512; }
+  const wmax = Math.max(...WC.slice(1).map(Math.abs));
+  const wbg = document.getElementById('wbars'), wbar = [];
+  for (let n = 0; n < WQ; n++) { const h = n === 0 ? 1 : Math.max(1, Math.abs(WC[n]) / wmax * 64); wbar.push(el('rect', { x: (110 + n * 6.46).toFixed(1), y: (330 - h).toFixed(1), width: 5, height: h.toFixed(1), rx: 1, class: 'acc' }, wbg)); }
+  const wmode = { sum: document.getElementById('w-sum'), slow: document.getElementById('w-slow'), fast: document.getElementById('w-fast') };
+  const WREAD = {
+    sum: '元の曲線は、ゆっくりした波と速い波の和。',
+    slow: 'ゆっくりした波＝大まかな山と谷（包絡）。左端に出る。',
+    fast: '速い波＝250 Hz ごとの縞（ピッチの倍音）。64 点に出る。',
+  };
+  function setW(k) {
+    press(wmode, k);
+    pS.style.opacity = k === 'sum' ? '1' : '0.25';
+    pSl.style.opacity = k === 'slow' ? '1' : '0';
+    pF.style.opacity = k === 'fast' ? '1' : '0';
+    wbar.forEach((b, n) => { b.style.fill = (k === 'sum' || (k === 'slow' ? n <= 29 : n > 29)) ? '' : 'var(--line)'; });
+    document.getElementById('wread').textContent = WREAD[k];
+  }
+  Object.keys(wmode).forEach(k => wmode[k].addEventListener('click', () => setW(k)));
 
   // Step 3: a synthetic log spectrum = smooth shape (Gaussians) + a fine ripple at quefrency 64.
   // The cepstrum, the cut at quefrency q and the smooth curve are computed for real (512-point, 257 bins).
