@@ -1,0 +1,663 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>9つの認識器の違い</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+
+/* This page only: live bars (Table 2 chart) */
+.bar { transition: width .7s cubic-bezier(.65,0,.35,1); }
+.vt { transition: opacity .4s ease; }
+.tri { font: 800 14px var(--font); fill: var(--bad); }
+.note { margin: 12px 0 0 4px; }
+@media (prefers-reduced-motion: reduce) { .bar, .vt { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+
+
+<main class="page">
+<div class="inner">
+  <h1>9つの認識器は、<br>何が違うの？</h1>
+  <p class="lead">卒論では、<b>9つの認識器</b>で CER を測りました。9つは、<b>音の読み方</b>と<b>文字の書き方</b>で<b>3つの組</b>に分かれます。<b class="se">CE-SE</b> は、そのうち Whisper-small を通して学習しました。この違いが、結果に効きます。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>認識器は9つ。3つの組に分かれる</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="9つの認識器を3つの組に分けた図。Whisper系6種は対数メル入力。XLSRとMMS-1Bは波形入力でCTC。Zipformerはtransducer型でKsponSpeechで学習">
+        <rect x="20" y="16" width="720" height="124" rx="14" class="s" style="stroke-width:2"/>
+        <text x="40" y="68" class="tb">Whisper系 6種</text>
+        <text x="40" y="92" class="ts">入力は対数メル</text>
+        <text x="40" y="112" class="ts">エンコーダ＋デコーダ</text>
+        <rect x="240" y="30" width="148" height="44" rx="10" class="lavf"/>
+        <text x="314" y="58" text-anchor="middle" class="t">Whisper-small</text>
+        <rect x="398" y="30" width="148" height="44" rx="10" class="lavf"/>
+        <text x="472" y="58" text-anchor="middle" class="t">Whisper-base</text>
+        <rect x="556" y="30" width="148" height="44" rx="10" class="lavf"/>
+        <text x="630" y="58" text-anchor="middle" class="t">Whisper-medium</text>
+        <rect x="240" y="82" width="148" height="44" rx="10" class="lavf"/>
+        <text x="314" y="110" text-anchor="middle" class="t">large-v3-turbo</text>
+        <rect x="398" y="82" width="148" height="44" rx="10" class="lavf"/>
+        <text x="472" y="110" text-anchor="middle" class="t">Qwen3-ASR-1.7B</text>
+        <rect x="556" y="82" width="148" height="44" rx="10" class="lavf"/>
+        <text x="630" y="110" text-anchor="middle" class="t">FT Whisper</text>
+
+        <rect x="20" y="156" width="720" height="78" rx="14" class="s" style="stroke-width:2"/>
+        <text x="40" y="190" class="tb">系統の異なる認識器</text>
+        <text x="40" y="212" class="ts">波形入力・CTC</text>
+        <rect x="240" y="168" width="220" height="54" rx="10" class="lavf"/>
+        <text x="350" y="190" text-anchor="middle" class="t">XLSR</text>
+        <text x="350" y="210" text-anchor="middle" class="ts">韓国語で FT した公開モデル</text>
+        <rect x="480" y="168" width="220" height="54" rx="10" class="lavf"/>
+        <text x="590" y="190" text-anchor="middle" class="t">MMS-1B</text>
+        <text x="590" y="210" text-anchor="middle" class="ts">韓国語のアダプタ</text>
+
+        <rect x="20" y="250" width="720" height="68" rx="14" class="s" style="stroke-width:2"/>
+        <text x="40" y="282" class="tb">系統の異なる認識器</text>
+        <text x="40" y="304" class="ts">transducer 型</text>
+        <rect x="240" y="260" width="220" height="48" rx="10" class="lavf"/>
+        <text x="350" y="280" text-anchor="middle" class="t">Zipformer</text>
+        <text x="350" y="299" text-anchor="middle" class="ts">KsponSpeech で学習</text>
+      </svg>
+    </div>
+    <p class="cap"><b>Whisper系</b> は、同じ形式の入力を読む6種です。残りの3種は、入力か学習方法が違うので、<b>系統の異なる認識器</b>と呼びます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>組によって、音の読み方が違う</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 270" role="img" aria-label="声の波形を、Whisper系は対数メルのマス目に直してから読む。MMS-1BとXLSRは波形のまま読む">
+        <text x="80" y="30" text-anchor="middle" class="ts">声の波形</text>
+        <path id="wa" class="sl" style="stroke:var(--foreground);stroke-width:2"/>
+        <path d="M150 75 L250 75" class="ar a"/>
+        <text x="200" y="62" text-anchor="middle" class="ts">対数メルに直す</text>
+        <g id="gm"></g>
+        <text x="327" y="128" text-anchor="middle" class="ts">対数メル（マス目）</text>
+        <path d="M400 75 L450 75" class="ar a"/>
+        <rect x="458" y="45" width="250" height="60" rx="12" class="s"/>
+        <text x="583" y="82" text-anchor="middle" class="tb">Whisper系 6種</text>
+        <text x="80" y="176" text-anchor="middle" class="ts">声の波形</text>
+        <path id="wb" class="sl" style="stroke:var(--foreground);stroke-width:2"/>
+        <path d="M150 215 L450 215" class="ar a"/>
+        <text x="300" y="202" text-anchor="middle" class="ts">波形のまま</text>
+        <rect x="458" y="185" width="250" height="60" rx="12" class="s"/>
+        <text x="583" y="222" text-anchor="middle" class="tb">MMS-1B・XLSR</text>
+      </svg>
+    </div>
+    <p class="cap"><b>Whisper系</b> は、音を対数メルというマス目に直してから読みます。<b>MMS-1B と XLSR</b> は、波形をそのまま読みます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>組によって、文字の書き方が違う</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 296" role="img" aria-label="3つの書き方。Whisper系はデコーダが1文字ずつ書き足す。MMS-1BとXLSRはCTCで短い区間ごとに1字を出し、同じ字をまとめる。Zipformerはtransducerで音と出した文字を見て次の文字を決める">
+        <text x="127" y="28" text-anchor="middle" class="tb">Whisper系</text>
+        <text x="127" y="48" text-anchor="middle" class="ts">1つずつ書き足す</text>
+        <rect x="57" y="68" width="140" height="42" rx="10" class="s"/>
+        <text x="127" y="94" text-anchor="middle" class="t">エンコーダ</text>
+        <path d="M90 114 L40 146" class="ar a"/>
+        <rect x="21" y="150" width="38" height="44" rx="8" class="s"/>
+        <text x="40" y="179" text-anchor="middle" class="tb">안</text>
+        <path d="M61 172 L77 172" class="ar"/>
+        <rect x="79" y="150" width="38" height="44" rx="8" class="s"/>
+        <text x="98" y="179" text-anchor="middle" class="tb">녕</text>
+        <path d="M119 172 L135 172" class="ar"/>
+        <rect x="137" y="150" width="38" height="44" rx="8" class="s"/>
+        <text x="156" y="179" text-anchor="middle" class="tb">하</text>
+        <path d="M177 172 L193 172" class="ar"/>
+        <rect x="195" y="150" width="38" height="44" rx="8" class="s"/>
+        <text x="214" y="179" text-anchor="middle" class="tb">세</text>
+        <text x="127" y="224" text-anchor="middle" class="ts">前の文字を見て次を書く</text>
+        <text x="127" y="276" text-anchor="middle" class="tm">ビーム幅5で選ぶ</text>
+
+        <path d="M254 20 L254 284" class="ln"/>
+
+        <text x="380" y="28" text-anchor="middle" class="tb">MMS-1B・XLSR</text>
+        <text x="380" y="48" text-anchor="middle" class="ts">短い区間ごとに1字を出す</text>
+        <rect x="266" y="70" width="26" height="34" rx="6" class="s"/><text x="279" y="93" text-anchor="middle" class="t">안</text>
+        <rect x="295" y="70" width="26" height="34" rx="6" class="s"/><text x="308" y="93" text-anchor="middle" class="t">안</text>
+        <rect x="324" y="70" width="26" height="34" rx="6" class="s"/><text x="337" y="93" text-anchor="middle" class="t">_</text>
+        <rect x="353" y="70" width="26" height="34" rx="6" class="s"/><text x="366" y="93" text-anchor="middle" class="t">녕</text>
+        <rect x="382" y="70" width="26" height="34" rx="6" class="s"/><text x="395" y="93" text-anchor="middle" class="t">녕</text>
+        <rect x="411" y="70" width="26" height="34" rx="6" class="s"/><text x="424" y="93" text-anchor="middle" class="t">_</text>
+        <rect x="440" y="70" width="26" height="34" rx="6" class="s"/><text x="453" y="93" text-anchor="middle" class="t">하</text>
+        <rect x="469" y="70" width="26" height="34" rx="6" class="s"/><text x="482" y="93" text-anchor="middle" class="t">하</text>
+        <path d="M380 110 L380 146" class="ar a"/>
+        <text x="392" y="132" class="ts">まとめる</text>
+        <rect x="315" y="150" width="30" height="44" rx="8" class="s"/><text x="330" y="179" text-anchor="middle" class="tb">안</text>
+        <rect x="365" y="150" width="30" height="44" rx="8" class="s"/><text x="380" y="179" text-anchor="middle" class="tb">녕</text>
+        <rect x="415" y="150" width="30" height="44" rx="8" class="s"/><text x="430" y="179" text-anchor="middle" class="tb">하</text>
+        <text x="380" y="224" text-anchor="middle" class="ts">同じ字は1つに、_ は消す</text>
+        <text x="380" y="276" text-anchor="middle" class="tm">貪欲法で選ぶ</text>
+
+        <path d="M507 20 L507 284" class="ln"/>
+
+        <text x="633" y="28" text-anchor="middle" class="tb">Zipformer</text>
+        <text x="633" y="48" text-anchor="middle" class="ts">音と出した文字を見る</text>
+        <rect x="520" y="70" width="100" height="36" rx="8" class="s"/>
+        <text x="570" y="93" text-anchor="middle" class="t">音の特徴</text>
+        <rect x="636" y="70" width="104" height="36" rx="8" class="s"/>
+        <text x="688" y="93" text-anchor="middle" class="t">出した文字</text>
+        <path d="M570 110 L596 140" class="ar a"/>
+        <path d="M688 110 L670 140" class="ar a"/>
+        <rect x="560" y="144" width="146" height="44" rx="10" class="s"/>
+        <text x="633" y="172" text-anchor="middle" class="t">次の文字を決める</text>
+        <path d="M710 166 L728 166 L728 112" class="ar"/>
+        <path d="M633 192 L633 214" class="ar a"/>
+        <text x="633" y="236" text-anchor="middle" class="ts">出した文字が次の入力に加わる</text>
+        <text x="633" y="276" text-anchor="middle" class="tm">貪欲法で選ぶ</text>
+      </svg>
+    </div>
+    <p class="cap">Whisper系 は、デコーダが文字を<b>1つずつ</b>書きます。MMS-1B と XLSR は<b>区間ごと</b>に出した字をまとめ、Zipformer は<b>音と出した文字</b>の両方を見ます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>CE-SE は、Whisper-small を通して学習した</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 300" role="img" aria-label="喉マイクの音をCE-SEに通し、出力を対数メルにしてWhisper-smallに読ませる。予測と正解テキストを比べたCE損失で、CE-SEを直す">
+        <text x="60" y="36" text-anchor="middle" class="ts">喉マイクの音</text>
+        <path id="wc" class="sl" style="stroke:var(--foreground);stroke-width:2"/>
+        <path d="M112 80 L146 80" class="ar a"/>
+        <rect x="150" y="50" width="110" height="60" rx="12" class="acc"/>
+        <text x="205" y="86" text-anchor="middle" class="tw">CE-SE</text>
+        <path d="M264 80 L286 80" class="ar a"/>
+        <g id="gn"></g>
+        <text x="330" y="130" text-anchor="middle" class="ts">対数メル</text>
+        <path d="M376 80 L406 80" class="ar a"/>
+        <rect x="410" y="50" width="150" height="60" rx="12" class="s"/>
+        <text x="485" y="86" text-anchor="middle" class="tb">Whisper-small</text>
+        <path d="M564 80 L596 80" class="ar a"/>
+        <rect x="600" y="50" width="140" height="60" rx="12" class="s"/>
+        <text x="670" y="86" text-anchor="middle" class="t">予測のテキスト</text>
+        <path d="M670 114 L670 164" class="ar"/>
+        <text x="682" y="144" class="ts">比べる</text>
+        <rect x="410" y="170" width="150" height="56" rx="12" class="s"/>
+        <text x="485" y="204" text-anchor="middle" class="t">正解テキスト</text>
+        <path d="M564 198 L596 198" class="ar"/>
+        <rect x="600" y="168" width="140" height="60" rx="12" class="blk"/>
+        <text x="670" y="204" text-anchor="middle" class="tw">CE損失</text>
+        <path d="M670 232 L670 262 L205 262 L205 116" class="ar a"/>
+        <text x="440" y="286" text-anchor="middle" class="ts">CE損失が小さくなる向きに、CE-SE を直す</text>
+      </svg>
+    </div>
+    <p class="cap">CE-SE は、出力を Whisper-small に読ませ、読み間違いの大きさ（<b>CE損失</b>）で直しました。Whisper-small は変えず、CE-SE だけが、Whisper の読み方に合う音を作るようになります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s5" id="check">
+    <h2 id="s5"><span class="n">?</span>先に予想してみる</h2>
+    <div class="card quiz">
+      <p class="quiz-q">TAPS SE の代わりに CE-SE を使います。CER が TAPS SE より悪くなるのは、次のうちどれでしょう？</p>
+      <div class="choices" role="radiogroup" aria-label="あなたの予想">
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="medium"><span class="mark" aria-hidden="true"></span><span><span class="key">A</span>Whisper-medium（Whisper系）</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="xlsr"><span class="mark" aria-hidden="true"></span><span><span class="key">B</span>XLSR（波形入力・CTC）</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="ft"><span class="mark" aria-hidden="true"></span><span><span class="key">C</span>FT Whisper（Whisper系）</span></button>
+      </div>
+      <div class="quiz-foot">
+        <button type="button" class="btn" id="reveal" disabled>答えを確かめる</button>
+        <span class="hint" id="hint">先に答えを選んでください。</span>
+      </div>
+      <p class="verdict" id="verdict" hidden aria-live="polite"></p>
+      <div class="pic scroll" id="check-card" hidden>
+        <svg id="chk" viewBox="0 0 760 420" role="img" aria-label="TAPSの喉マイク音声に対する9つの認識器のCER。条件のボタンで棒が変わる"></svg>
+      </div>
+      <div class="assume" id="assume" hidden>
+        <p class="quiz-q small">条件を替えます。TAPS SE、生成×4、融合に替えると、棒はどう動くでしょう？</p>
+        <div class="toggle" role="group" aria-label="条件" id="tg-chk"></div>
+        <p class="verdict" id="note-chk" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" aria-labelledby="s6">
+    <h2 id="s6"><span class="n">5</span>仏語の VibraVox では、向きが変わる</h2>
+    <div class="toggle" role="group" aria-label="条件" id="tg-vbx"></div>
+    <div class="card scroll">
+      <svg id="vbx" viewBox="0 0 760 360" role="img" aria-label="VibraVox（仏語）に対する7つの認識器のCER。条件のボタンで棒が変わる"></svg>
+    </div>
+    <p class="verdict note" id="note-vbx" aria-live="polite"></p>
+    <p class="cap">VibraVox では、CE-SE と融合が<b>仏語の XLSR と MMS も改善</b>します。TAPS では逆でした。<b>原因は特定できていません。</b></p>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i></i>Whisper系</dt><dd>Whisper と同じ形式の対数メルを入力にする6種。Whisper-small、base、medium、large-v3-turbo、Qwen3-ASR-1.7B、FT Whisper。</dd></div>
+      <div><dt><i></i>系統の異なる認識器</dt><dd>Whisper系と、入力の特徴量か学習方法が違う3種。MMS-1B、XLSR、Zipformer。</dd></div>
+      <div><dt><i></i>FT Whisper</dt><dd>TAPS の喉マイク音声と正解テキストで、Whisper-small の全パラメータを学習したモデル。</dd></div>
+      <div><dt><i></i>対数メルスペクトログラム</dt><dd>音を時間 × 周波数のマス目にして、強さを対数で表した図。ここだけ一般的な説明です。</dd></div>
+      <div><dt><i></i>エンコーダとデコーダ</dt><dd>エンコーダは音を読み取り、デコーダは文字を1つずつ書く部分。</dd></div>
+      <div><dt><i></i>CTC</dt><dd>短い区間ごとに文字か空白記号を出し、同じ字をまとめて空白を消す方式。ここだけ一般的な説明です。</dd></div>
+      <div><dt><i></i>transducer</dt><dd>音と、すでに出した文字の両方を見て、次の文字を決める方式。ここだけ一般的な説明です。</dd></div>
+      <div><dt><i></i>KsponSpeech</dt><dd>韓国語の自発音声のコーパス。Zipformer の学習に使われた。</dd></div>
+      <div><dt><i></i>デコード</dt><dd>認識結果を選ぶ手順。Whisper はビーム幅5、CTC の2種と Zipformer は貪欲法。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>CE-SE</dt><dd>CE損失で学習した音声強調（SE）。出力を Whisper-small に読ませて直した。</dd></div>
+      <div><dt><i></i>TAPS SE</dt><dd>TAPS で公開されている SE-Conformer。CE-SE の初期値でもある。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>生成×4・融合</dt><dd>生成×4は、生成モデルが作った4つのサンプルの振幅を平均した出力。融合は、生成×4と CE-SE の出力を、振幅の重み付き平均で組み合わせたもの。</dd></div>
+      <div><dt><i style="background:var(--och)"></i>気導マイク</dt><dd>口の前のマイク。同じ発話を気導マイクで認識した CER は、3種だけ測った。</dd></div>
+      <div><dt><i></i>CER</dt><dd>文字の誤り率。低いほど良い。</dd></div>
+      <div><dt><i></i>VibraVox</dt><dd>仏語の体内伝導マイクのコーパス。このページでは7種を使った。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">数値は卒論 <code>results/paper_asj7/main.tex</code> から。9つの一覧と学習・デコードの設定は3章（実験条件）。予想のあとに出る棒グラフは表2（TAPS test のCER）、手順 5 は VibraVox の表（仏語、7種）、「原因は特定できていない」は考察。手順 2、3、4 の絵は説明用の模式図で、手順 3 の文字は例（韓国語の「안녕하세」）。対数メル・CTC・transducer の説明は一般的な知識で、卒論の記述ではない。手順 5 の棒グラフの黒い印は「再構成のみ」で、予想のあとの棒グラフの印（TAPS SE）とは SE が違う。</p>
+</div>
+</main>
+
+<script>
+// Picture data: drawn before the engine runs, so the engine animates these shapes too.
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  function wave(id, x0, x1, cy, amp, seed) {
+    const p = document.getElementById(id); let d = '';
+    for (let x = x0; x <= x1; x += 2) {
+      const u = (x - x0) / (x1 - x0), env = Math.sin(Math.PI * u) ** 0.6;
+      const y = cy - amp * env * (0.6 * Math.sin(u * 46 + seed) + 0.3 * Math.sin(u * 131 + seed * 2) + 0.15 * Math.sin(u * 290));
+      d += (x === x0 ? 'M' : 'L') + x + ' ' + y.toFixed(1) + ' ';
+    }
+    p.setAttribute('d', d);
+  }
+  wave('wa', 20, 140, 75, 22, 0.0);
+  wave('wb', 20, 140, 215, 22, 0.0);
+  wave('wc', 20, 108, 80, 22, 0.4);
+
+  // Schematic log-mel grid (example pattern, not real data).
+  function small(gid, x, y, w, h, cols, rows, cls, f) {
+    const g = document.getElementById(gid), cw = w / cols, ch = h / rows;
+    el('rect', { x, y, width: w, height: h, rx: 4, class: 's', style: 'stroke-width:1.5' }, g);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++)
+      el('rect', { x: (x + c * cw + 1).toFixed(1), y: (y + h - (r + 1) * ch + 1).toFixed(1), width: (cw - 2).toFixed(1), height: (ch - 2).toFixed(1), rx: 1.5, class: cls, opacity: (0.1 + 0.85 * f(c, r)).toFixed(2) }, g);
+  }
+  const pat = (c, r) => Math.max(0, Math.min(1, Math.exp(-((r - 1 - (c % 3) * 0.6) ** 2) / 1.6) * (0.5 + 0.5 * Math.sin(c * 0.9 + 1))));
+  small('gm', 262, 40, 130, 70, 10, 5, 'ink', pat);
+  small('gn', 290, 55, 80, 50, 8, 4, 'ink', pat);
+
+  // Bar charts of CER (Table 2 and the VibraVox table of the thesis).
+  const X0 = 165, W = 490, RH = 29, HH = 34;
+  const est = t => [...t].reduce((a, c) => a + (c.charCodeAt(0) > 255 ? 13 : 7.5), 0);
+  function chart(svg, C) {
+    // Layout first, so the viewBox height is known before drawing.
+    const items = []; let y = 44;
+    C.groups.forEach(g => {
+      items.push({ h: g.name, y: y + 18 }); y += HH;
+      g.idx.forEach(i => { items.push({ i, cy: y + 14 }); y += RH; });
+    });
+    const top = 44, bot = y + 4, H = bot + 52;
+    svg.setAttribute('viewBox', '0 0 760 ' + H);
+    const sx = v => v / C.max * W;
+
+    // Legend and axis (behind the bars).
+    const gl = el('g', {}, svg);
+    el('rect', { x: 20, y: 10, width: 12, height: 12, rx: 2, class: 'acc' }, gl);
+    el('text', { x: 38, y: 21, class: 'ts' }, gl).textContent = '選んだ条件のCER';
+    el('line', { x1: 205, y1: 8, x2: 205, y2: 24, class: 'ln', style: 'stroke:var(--foreground);stroke-width:3' }, gl);
+    el('text', { x: 214, y: 21, class: 'ts' }, gl).textContent = C.refName;
+    let nx = 214 + est(C.refName) + 24;
+    if (C.air) {
+      el('line', { x1: nx, y1: 8, x2: nx, y2: 24, class: 'ln', style: 'stroke:var(--och);stroke-width:3' }, gl);
+      el('text', { x: nx + 9, y: 21, class: 'ts', style: 'fill:var(--och-t)' }, gl).textContent = '気導マイク';
+      nx += 9 + est('気導マイク') + 24;
+    }
+    el('text', { x: nx, y: 21, class: 'tri' }, gl).textContent = '▲';
+    el('text', { x: nx + 18, y: 21, class: 'ts' }, gl).textContent = C.refName + ' より高い';
+    const ga = el('g', {}, svg);
+    [0, 0.5, 1].forEach(k => {
+      const x = X0 + k * W;
+      el('line', { x1: x, y1: top, x2: x, y2: bot, class: 'ln', style: k === 0 ? '' : 'opacity:.5;stroke-width:1.5' }, ga);
+      el('text', { x, y: bot + 18, 'text-anchor': 'middle', class: 'tm' }, ga).textContent = k === 0 ? '0' : (k * C.max).toFixed(1);
+    });
+    el('text', { x: X0 + W / 2, y: bot + 40, 'text-anchor': 'middle', class: 'ts' }, ga).textContent = 'CER（低いほど良い）';
+
+    if (C.star) el('text', { x: 20, y: bot + 40, class: 'ts' }, ga).textContent = C.star;
+    const bars = [];
+    items.forEach(it => {
+      const g = el('g', {}, svg);
+      if (it.h) { el('text', { x: 20, y: it.y, class: 'ts', style: 'font-weight:700' }, g).textContent = it.h; return; }
+      const cy = it.cy, i = it.i;
+      el('text', { x: X0 - 10, y: cy + 5, 'text-anchor': 'end', class: 't' }, g).textContent = C.names[i];
+      const bar = el('rect', { x: X0, y: cy - 9, width: 0, height: 18, rx: 3, class: 'bar acc' }, g);
+      const rx = X0 + sx(C.data[C.ref][i]);
+      el('line', { x1: rx, y1: cy - 12, x2: rx, y2: cy + 12, class: 'ln', style: 'stroke:var(--foreground);stroke-width:3' }, g);
+      if (C.air && C.air[i] != null) { const ax = X0 + sx(C.air[i]); el('line', { x1: ax, y1: cy - 12, x2: ax, y2: cy + 12, class: 'ln', style: 'stroke:var(--och);stroke-width:3' }, g); }
+      const val = el('text', { x: X0 + 8, y: cy + 4, class: 'tm vt' }, g);
+      const tri = el('text', { x: X0 + 52, y: cy + 5, class: 'tri vt' }, g); tri.textContent = '▲';
+      bars.push({ i, bar, val, tri, mk: Math.max(rx - X0, C.air && C.air[i] != null ? sx(C.air[i]) : 0) + 4 });
+    });
+    // The value and the marker slide with the bar. x is an attribute, so the page can measure the real position.
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function slide(t, to) {
+      const from = t._x == null ? to : t._x; t._x = to;
+      if (rm || from === to) { t.setAttribute('x', to.toFixed(1)); return; }
+      const t0 = performance.now(), id = t._id = (t._id || 0) + 1;
+      const tick = now => { if (t._id !== id) return; const k = Math.min(1, (now - t0) / 700), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        t.setAttribute('x', (from + (to - from) * e).toFixed(1)); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    }
+    return function set(c) {
+      bars.forEach(({ i, bar, val, tri, mk }) => {
+        const v = C.data[c][i], w = sx(v);
+        bar.style.width = w.toFixed(1) + 'px';
+        bar.setAttribute('class', 'bar ' + (c === C.none ? 'ink' : 'acc'));
+        val.textContent = v.toFixed(3);
+        const e = Math.max(w, mk); slide(val, X0 + 8 + e); slide(tri, X0 + 52 + e);
+        tri.style.opacity = (C.sel.includes(c) && v > C.data[C.ref][i] + 0.0005) ? 1 : 0;
+      });
+    };
+  }
+
+  const TAPS = {
+    names: ['Whisper-small＊', 'Whisper-base', 'Whisper-medium', 'large-v3-turbo', 'FT Whisper', 'Qwen3-ASR', 'XLSR', 'MMS-1B', 'Zipformer'],
+    groups: [{ name: 'Whisper系（対数メル入力）', idx: [0, 1, 2, 3, 4, 5] }, { name: '系統の異なる認識器', idx: [6, 7, 8] }],
+    data: {
+      none: [.447, .655, .337, .257, .138, .243, .584, .497, .997],
+      taps: [.230, .273, .196, .170, .146, .136, .222, .350, .542],
+      ce:   [.196, .267, .169, .141, .121, .114, .279, .354, .791],
+      gen:  [.169, .205, .150, .131, .100, .097, .161, .284, .433],
+      fus:  [.163, .201, .144, .125, .092, .094, .163, .285, .483],
+    },
+    air: { 0: .126, 3: .103, 5: .072 },
+    ref: 'taps', refName: 'TAPS SE', star: '＊ CE-SE の学習に使った認識器', none: 'none', sel: ['ce', 'gen', 'fus'], max: 1.0,
+  };
+  const VBX = {
+    names: ['Whisper-small', 'Whisper-base', 'Whisper-medium', 'large-v3-turbo', 'Qwen3-ASR', 'XLSR（仏語版）', 'MMS（仏語版）'],
+    groups: [{ name: 'Whisper系（対数メル入力）', idx: [0, 1, 2, 3, 4] }, { name: '系統の異なる認識器', idx: [5, 6] }],
+    data: {
+      none: [.422, .536, .366, .269, .242, .275, .258],
+      rec:  [.256, .313, .212, .163, .154, .163, .187],
+      ce:   [.153, .226, .114, .081, .081, .128, .131],
+      gen:  [.087, .123, .067, .053, .046, .063, .076],
+      fus:  [.079, .119, .059, .045, .041, .058, .067],
+    },
+    ref: 'rec', refName: '再構成のみ', none: 'none', sel: ['ce', 'gen', 'fus'], max: 0.6,
+  };
+  window.__setTaps = chart(document.getElementById('chk'), TAPS);
+  window.__setVbx = chart(document.getElementById('vbx'), VBX);
+  window.__setTaps('ce'); window.__setVbx('none');
+})();
+</script>
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  function tween(from, to, ms, frame) {
+    if (reduce) { frame(to); return Promise.resolve(); }
+    return new Promise(done => { const t0 = performance.now();
+      const tick = now => { const k = Math.min(1, (now - t0) / ms); frame(from.map((f, i) => f + (to[i] - f) * EASE(k))); k < 1 ? requestAnimationFrame(tick) : done(); };
+      requestAnimationFrame(tick); });
+  }
+  function prep(root) {
+    root.querySelectorAll(SHAPES).forEach(el => {
+      if (el.closest('marker')) return;
+      const cs = getComputedStyle(el);
+      if (cs.strokeDasharray !== 'none' && !el.classList.contains('dr')) { el.classList.add('fd'); return; }
+      if (cs.stroke !== 'none') { el.setAttribute('pathLength', '1'); el.classList.add('dr'); }
+    });
+  }
+  prep(document.getElementById('sym'));
+  const pics = [...document.querySelectorAll('.card svg')];
+  pics.forEach(svg => {
+    prep(svg);
+    if (reduce) return;
+    [...svg.children].filter(el => !['title', 'defs', 'desc'].includes(el.tagName)).forEach(el => el.classList.add('item', 'pre'));
+  });
+  const STAGGER = 45, built = new WeakSet();
+  function build(svg) {
+    if (built.has(svg) || reduce) return Promise.resolve();
+    built.add(svg);
+    const items = [...svg.querySelectorAll(':scope > .item')];
+    items.forEach((el, i) => {
+      const delay = i * STAGGER;
+      el.style.setProperty('--delay', delay + 'ms');
+      const arrows = el.matches('.ar') ? [el] : [...el.querySelectorAll('.ar')];
+      arrows.forEach(a => { a.classList.add('hl'); setTimeout(() => a.classList.remove('hl'), delay + 800); });
+      el.classList.remove('pre');
+    });
+    return wait(items.length * STAGGER + 1200);
+  }
+  const ns = 'http://www.w3.org/2000/svg', TAIL = [1, 0.45, 0.25, 0.12], flows = new Map();
+  function flowFor(svg) {
+    if (flows.has(svg)) return flows.get(svg);
+    const dots = fill => TAIL.map((_, j) => { const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('r', String(5.5 - j)); c.setAttribute('class', 'flow'); c.style.fill = fill; c.style.opacity = 0; svg.appendChild(c); return c; });
+    const list = [...svg.querySelectorAll('.ar.a')].map(p => ({ p, len: p.getTotalLength(), out: dots('var(--acc)') }));
+    const f = { list, amp: 0 }; flows.set(svg, f); return f;
+  }
+  function trail(p, len, dots, u, amp) {
+    dots.forEach((c, j) => {
+      const v = u - j * 0.035;
+      if (v <= 0 || v >= 1 || amp < 0.01) { c.style.opacity = 0; return; }
+      const pt = p.getPointAtLength(len * EASE(v));
+      c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2));
+      const edge = Math.min(1, v / 0.22, (1 - v) / 0.22);
+      c.style.opacity = (amp * edge * edge * (3 - 2 * edge) * TAIL[j]).toFixed(3);
+    });
+  }
+  let live = null, raf = 0;
+  const t0 = performance.now();
+  function loop() {
+    const T = 3400, k = ((performance.now() - t0) % T) / T;
+    if (live && ready.has(live)) flowFor(live);
+    let moving = false;
+    flows.forEach((f, svg) => {
+      f.amp += ((svg === live ? 1 : 0) - f.amp) * 0.08;
+      if (f.amp < 0.01 && svg !== live) { if (f.amp > 0) { f.amp = 0; f.list.forEach(x => trail(x.p, x.len, x.out, 0, 0)); } return; }
+      moving = true;
+      f.list.forEach(({ p, len, out }) => trail(p, len, out, k / 0.9, f.amp));
+    });
+    raf = moving || live ? requestAnimationFrame(loop) : 0;
+  }
+  function setLive(svg) { if (svg === live) return; live = svg; if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  const runFlow = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
+
+  const SCRIPTS = {};
+  const ready = new WeakSet(), ratio = new Map();
+  function pickLive() {
+    let best = null, top = 0.45;
+    ratio.forEach((r, svg) => { if (r > top && !svg.closest('[hidden]')) { best = svg; top = r; } });
+    setLive(best);
+  }
+  const io = new IntersectionObserver(entries => { entries.forEach(e => ratio.set(e.target, e.intersectionRatio)); pickLive(); }, { threshold: [0, 0.3, 0.45, 0.6, 0.8, 1] });
+  pics.forEach(svg => io.observe(svg));
+  const draw = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || built.has(e.target)) return;
+    const svg = e.target; draw.unobserve(svg);
+    wait(performance.now() < 1500 ? 500 : 0).then(() => build(svg)).then(async () => {
+      const s = SCRIPTS[svg.dataset.script]; if (s) await s(svg);
+      ready.add(svg); runFlow();
+    });
+  }), { rootMargin: '0px 0px -38% 0px', threshold: 0 });
+  pics.forEach(svg => { if (!svg.closest('[hidden]')) draw.observe(svg); });
+  if (!reduce) {
+    const steps = [...document.querySelectorAll('.step')];
+    const enter = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); enter.observe(st); } });
+  }
+
+
+  // Condition toggles for the two bar charts (live values).
+  const COND = [['none', '処理なし'], ['taps', 'TAPS SE'], ['ce', 'CE-SE'], ['gen', '生成×4'], ['fus', '融合']];
+  const COND_V = [['none', '処理なし'], ['rec', '再構成のみ'], ['ce', 'CE-SE'], ['gen', '生成×4'], ['fus', '融合']];
+  const NOTE_T = {
+    none: '処理なしでは、9つの CER は FT Whisper の 0.138 から Zipformer の 0.997 まで開きます。',
+    taps: 'TAPS SE は、FT Whisper 以外の8つで処理なしより CER を下げます。FT Whisper は 0.138 から 0.146 に上がります。',
+    ce: 'CE-SE は Whisper系 を下げます。XLSR は 0.222 から 0.279、Zipformer は 0.542 から 0.791 に悪化します。MMS-1B は 0.350 から 0.354 で、ほぼ同じです。',
+    gen: '生成×4 は、9つすべてで TAPS SE より CER が低くなります。',
+    fus: '融合は、Whisper系 6種で生成×4 より低くなります。XLSR と MMS-1B はほぼ同じで、Zipformer は 0.433 から 0.483 に上がります。',
+  };
+  const NOTE_V = {
+    none: '処理なしでは、XLSR（仏語版）は 0.275、MMS（仏語版）は 0.258 です。',
+    rec: '再構成のみは、7つすべてで処理なしより CER を下げます。目盛りの印はこの値です。',
+    ce: 'CE-SE は、XLSR を 0.163 から 0.128、MMS を 0.187 から 0.131 に下げます。TAPS では、XLSR は TAPS SE より悪化しました。',
+    gen: '生成×4 は、0.046（Qwen3-ASR）から 0.123（Whisper-base）の間に入ります。',
+    fus: '融合は、7つすべてで最小です。XLSR（仏語版）は 0.058、MMS（仏語版）は 0.067 です。',
+  };
+  function toggles(host, list, set, noteEl, notes, first) {
+    const btns = list.map(([k, label]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(k === first));
+      b.addEventListener('click', () => { btns.forEach(x => x.setAttribute('aria-pressed', String(x === b))); set(k); noteEl.textContent = notes[k]; });
+      host.appendChild(b); return b;
+    });
+    noteEl.textContent = notes[first];
+  }
+  toggles(document.getElementById('tg-chk'), COND, window.__setTaps, document.getElementById('note-chk'), NOTE_T, 'ce');
+  toggles(document.getElementById('tg-vbx'), COND_V, window.__setVbx, document.getElementById('note-vbx'), NOTE_V, 'none');
+
+  // The check.
+  const ANSWER = 'xlsr';
+  const VERDICT = '<b>XLSR</b> です。XLSR は TAPS SE の 0.222 から 0.279 に悪化します。Whisper-medium は 0.196 から 0.169、FT Whisper は 0.146 から 0.121 に下がります。CE-SE は Whisper-small で学習したので、Whisper系 には合う、というのが一つの見方です。卒論は、この理由を確かめていません。';
+  let guess = null;
+  const reveal = document.getElementById('reveal'), hint = document.getElementById('hint');
+  const verdict = document.getElementById('verdict'), card = document.getElementById('check-card');
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('done')) return;
+    guess = b.dataset.guess;
+    choices.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    reveal.disabled = false; hint.hidden = true;
+  }));
+  reveal.addEventListener('click', async () => {
+    const right = guess === ANSWER;
+    choices.forEach(x => {
+      x.classList.add('done'); x.disabled = true;
+      if (x.dataset.guess === ANSWER) x.classList.add('right');
+      else if (x.dataset.guess === guess) x.classList.add('wrong');
+    });
+    verdict.innerHTML = (right ? '<span class="badge ok">正解</span>' : '<span class="badge no">惜しい</span>') + VERDICT;
+    verdict.hidden = false; reveal.hidden = true; card.hidden = false;
+    const svg = card.querySelector('svg');
+    await build(svg); ready.add(svg); pickLive(); runFlow();
+    document.getElementById('assume').hidden = false;
+  });
+})();
+</script>

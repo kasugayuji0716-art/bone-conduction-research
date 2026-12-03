@@ -1,0 +1,652 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>包絡と細部：融合の改善はどこから来たか</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.slide { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 18px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; width: fit-content; max-width: 100%; }
+.slide label { font: 700 14px var(--font); }
+.slide input[type="range"] { width: min(300px, 60vw); accent-color: var(--acc); }
+.slide input[type="range"]:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); border-radius: 8px; }
+.slide output { font: 500 14px var(--mono); min-width: 6.5em; }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>融合の改善は、包絡と細部の<br>どちらから来たの？</h1>
+  <p class="lead"><b class="se">融合</b>は、<b>生成×4</b>の音に何かを足して、CER を下げました。この下げ幅を<b>上乗せ</b>と呼びます。足したものを<b>包絡</b>（大まかな形）と<b>細部</b>（細かい凹凸）に分けて、どちらが効いたかを調べます。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>まず、融合が何を変えたかを、差 D として見る</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 275" role="img" aria-label="融合の対数振幅から生成×4 の対数振幅を引くと、時間と周波数のマスごとの差 D になる。融合が強めたマスと弱めたマスがある">
+        <text x="135" y="36" text-anchor="middle" class="t" style="fill:var(--acc)">融合</text>
+        <text x="135" y="58" text-anchor="middle" class="tm">log|Y|</text>
+        <g id="g1"></g>
+        <text x="260" y="136" text-anchor="middle" class="tb">−</text>
+        <text x="385" y="36" text-anchor="middle" class="t">生成×4</text>
+        <text x="385" y="58" text-anchor="middle" class="tm">log|G|</text>
+        <g id="g2"></g>
+        <text x="510" y="136" text-anchor="middle" class="tb">＝</text>
+        <text x="635" y="36" text-anchor="middle" class="t">差 D</text>
+        <text x="635" y="58" text-anchor="middle" class="tm">log|Y| − log|G|</text>
+        <g id="g3"></g>
+        <text x="40" y="216" class="ts">縦：周波数、横：時間</text>
+        <rect x="540" y="205" width="12" height="12" rx="2" class="acc"/>
+        <text x="558" y="216" class="ts">融合が強い</text>
+        <rect x="540" y="225" width="12" height="12" rx="2" class="ink"/>
+        <text x="558" y="236" class="ts">融合が弱い</text>
+        <text x="40" y="262" class="tm">例：作り物のデータ</text>
+      </svg>
+    </div>
+    <p class="cap"><b>D</b> は、融合の対数振幅から生成×4 の対数振幅を引いた差です。時間と周波数のマスごとに、融合が強めた所と弱めた所が分かります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>その差は、周波数ごとの固定の補正で再現できるか</h2>
+    <div class="toggle" role="group" aria-label="足す補正の種類">
+      <button type="button" id="m-frame" aria-pressed="true">フレームごとの D</button>
+      <button type="button" id="m-mean" aria-pressed="false">平均ゲイン（全フレーム同じ）</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="D を時間で平均すると、周波数ごとに 1 つの値になる。その値を全フレームに足すと、どの列も同じ形になる" data-script="">
+        <text x="56" y="40" text-anchor="end" class="ts">周波数 ↑</text>
+        <g id="g4"></g>
+        <text x="460" y="272" text-anchor="end" class="ts">時間（フレーム）→</text>
+        <path d="M470 150 L534 150" class="ar a"/>
+        <text x="502" y="136" text-anchor="middle" class="tm">平均</text>
+        <text x="620" y="40" text-anchor="middle" class="t">時間で平均した D</text>
+        <line x1="620" y1="46" x2="620" y2="254" class="ln"/>
+        <g id="bars2"></g>
+        <text x="620" y="276" text-anchor="middle" class="ts">周波数ごとに1つの値</text>
+        <text id="read2" x="60" y="312" class="t">フレームごとの D：列ごとに形が違う。</text>
+      </svg>
+    </div>
+    <p class="cap">D を<b>時間で平均</b>すると、周波数ごとに1つの補正値ができます。これを全フレームに足したものが<b>平均ゲイン</b>で、同じ発話の融合から求めたものが<b>発話別EQ</b>です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>差を、ゆるやかな形と細かい凹凸に分ける</h2>
+    <div class="slide">
+      <label for="q">残すケフレンシー</label>
+      <input type="range" id="q" min="0" max="95" step="1" value="29">
+      <output id="qo" for="q">0〜29 点</output>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 415" role="img" aria-label="対数振幅の曲線と、ケプストラムの棒。ケフレンシーの小さい成分だけを残すとゆるやかな形（包絡）になり、残りが細部になる" data-script="sweep">
+        <line x1="110" y1="16" x2="140" y2="16" class="sl" style="stroke-width:1.8"/>
+        <text x="148" y="21" class="ts">元の曲線</text>
+        <line x1="250" y1="16" x2="280" y2="16" class="sl" style="stroke:var(--acc);stroke-width:3.5"/>
+        <text x="288" y="21" class="ts">包絡（残した成分）</text>
+        <text x="730" y="21" text-anchor="end" class="tm">例：作り物の曲線</text>
+        <rect x="110" y="34" width="620" height="110" rx="6" class="s" style="stroke-width:1.5"/>
+        <text x="100" y="94" text-anchor="end" class="t">対数振幅</text>
+        <path id="cv-orig" class="sl" style="stroke-width:1.8"/>
+        <path id="cv-env" class="sl" style="stroke:var(--acc);stroke-width:3.5"/>
+        <rect x="110" y="156" width="620" height="80" rx="6" class="s" style="stroke-width:1.5"/>
+        <text x="100" y="200" text-anchor="end" class="t">細部</text>
+        <path id="cv-det" class="sl" style="stroke-width:1.8"/>
+        <text x="100" y="286" text-anchor="end" class="t">ケフレンシー</text>
+        <g id="bars3"></g>
+        <line x1="300" y1="250" x2="300" y2="316" class="sl" style="stroke-width:1.8;stroke-dasharray:4 4"/>
+        <text x="308" y="268" class="ts">29（論文の値）</text>
+        <text x="526" y="278" text-anchor="middle" class="ts">細かい凹凸の山（例）</text>
+        <line x1="110" y1="316" x2="730" y2="316" class="ln"/>
+        <text x="113" y="336" text-anchor="middle" class="tm">0</text>
+        <text x="300" y="336" text-anchor="middle" class="tm">29</text>
+        <text x="526" y="336" text-anchor="middle" class="tm">64</text>
+        <text x="728" y="336" text-anchor="middle" class="tm">95</text>
+        <text x="730" y="356" text-anchor="end" class="ts">ケフレンシー（点）→</text>
+        <text id="rd1" x="110" y="380" class="t"></text>
+        <text id="rd2" x="110" y="402" class="ts" style="fill:var(--foreground)"></text>
+      </svg>
+    </div>
+    <p class="cap">対数振幅の曲線は、<b>ゆるやかな形</b>と<b>細かい凹凸</b>の和です。ケプストラムでケフレンシーの小さい成分だけを残すと<b>包絡</b>になり、残りが<b>細部</b>になります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>包絡だけで、融合の改善の約5〜9割が出た</h2>
+    <div class="toggle" role="group" aria-label="認識器">
+      <button type="button" id="r-small" aria-pressed="false">W-small</button>
+      <button type="button" id="r-medium" aria-pressed="true">W-medium</button>
+      <button type="button" id="r-turbo" aria-pressed="false">W-turbo</button>
+      <button type="button" id="r-ft" aria-pressed="false">W-FT</button>
+      <button type="button" id="r-qwen" aria-pressed="false">Qwen3</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 480" role="img" aria-label="生成×4 に発話別EQ、包絡、細部、融合を足したときの CER。包絡だけで融合の改善の約 5 から 9 割が出る認識器がある">
+        <text x="170" y="34" class="ts">CER：左ほど誤りが少ない</text>
+        <text x="584" y="34" class="t">生成×4 との比較</text>
+        <g id="gr"></g>
+        <g id="gr-sig"></g>
+        <rect x="40" y="366" width="690" height="96" rx="12" class="lavf"/>
+        <text x="56" y="392" class="t">包絡だけで、融合の上乗せの約5〜9割（medium、turbo、FT。点推定）</text>
+        <text x="56" y="416" class="ts" style="fill:var(--foreground)">包絡だけ と 発話別EQ：small、medium、turbo、FT で 2.5〜4.6% 低く、有意</text>
+        <text x="56" y="440" class="ts" style="fill:var(--foreground)">包絡だけ と 細部だけ：medium 3.4%、turbo 4.6% 低く、有意。small と FT は有意でない</text>
+      </svg>
+    </div>
+    <p class="cap">ボタンで認識器を変えてください。<b>発話別EQだけ</b>と<b>細部だけ</b>では有意な改善がなく、<b>包絡だけ</b>は medium、turbo、FT で有意に下がりました。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>Zipformer では、同じ包絡が逆に働いた</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 410" role="img" aria-label="W-medium では包絡だけが CER を下げ、Zipformer では包絡だけが CER を大きく上げる。Zipformer で下がるのは発話別EQだけ">
+        <text x="250" y="30" text-anchor="middle" class="tb">W-medium</text>
+        <text x="580" y="30" text-anchor="middle" class="tb">Zipformer</text>
+        <g id="gA"></g>
+        <g id="gB"></g>
+        <rect x="40" y="338" width="680" height="3" rx="1.5" class="lavf"/>
+        <text x="40" y="364" class="ts" style="fill:var(--foreground)">Zipformer：発話別EQだけで 3.6% 下がり、10話者全員で下がった。</text>
+        <text x="40" y="384" class="ts" style="fill:var(--foreground)">包絡だけでは +17.7%。融合の +11.7% より悪い。XLSR も包絡だけで +3.9%。</text>
+        <text x="40" y="404" class="ts" style="fill:var(--foreground)">ただし悪化の大きさは学習ごとに変わり、元の学習以外では有意でなかった。</text>
+      </svg>
+    </div>
+    <p class="cap">系統の異なる認識器の <b>Zipformer</b> では、発話別EQだけが CER を下げ、包絡だけは CER を上げました。W-medium とは、包絡の向きが逆です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s6" id="check">
+    <h2 id="s6"><span class="n">?</span>先に予想してみる</h2>
+    <div class="card quiz">
+      <p class="quiz-q">W-turbo で、生成×4 に1種類だけ足します。CER を有意に下げたのは、どれでしょう？</p>
+      <div class="choices" role="radiogroup" aria-label="あなたの予想">
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="eq"><span class="mark" aria-hidden="true"></span><span><span class="key">A</span>周波数ごとの固定の補正（発話別EQ）</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="env"><span class="mark" aria-hidden="true"></span><span><span class="key">B</span>フレームごとの、大まかな形の変化（包絡）</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="det"><span class="mark" aria-hidden="true"></span><span><span class="key">C</span>フレームごとの、細かい凹凸（細部）</span></button>
+      </div>
+      <div class="quiz-foot">
+        <button type="button" class="btn" id="reveal" disabled>答えを確かめる</button>
+        <span class="hint" id="hint">先に答えを選んでください。</span>
+      </div>
+      <p class="verdict" id="verdict" hidden aria-live="polite"></p>
+      <div class="pic scroll" id="check-card" hidden>
+        <svg viewBox="0 0 760 335" role="img" aria-label="W-turbo または Zipformer で、生成×4 に各成分を足したときの CER">
+          <g id="gc"></g>
+        </svg>
+      </div>
+      <div class="assume" id="assume" hidden>
+        <p class="quiz-q small">条件を1つ変えます。認識器を Zipformer にすると、包絡はどう働くでしょう？</p>
+        <div class="toggle" role="group" aria-label="認識器">
+          <button type="button" id="c-turbo" aria-pressed="true">W-turbo</button>
+          <button type="button" id="c-zip" aria-pressed="false">Zipformer</button>
+        </div>
+        <p class="verdict" id="assume-note">W-turbo では、包絡だけで 0.131 から 0.126 に下がります。</p>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i></i>生成×4</dt><dd>喉マイクの音から生成モデルで作った4個のサンプルの、STFT 振幅を平均した出力。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>融合</dt><dd>生成×4 と CE-SE（CE 損失で学習した SE）の出力の振幅を、重み付きで平均する操作。位相は生成×4 のものを使う。</dd></div>
+      <div><dt><i></i>上乗せ</dt><dd>融合で、生成×4 から加わる CER の改善。</dd></div>
+      <div><dt><i></i>CER</dt><dd>文字誤り率。認識結果の文字の誤りの割合で、小さいほどよい。</dd></div>
+      <div><dt><i></i>対数振幅</dt><dd>STFT の振幅の対数。時間 × 周波数のマスごとに求める。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>差 D</dt><dd>融合の対数振幅から、生成×4 の対数振幅を引いた値。D = log|Y| − log|G|。</dd></div>
+      <div><dt><i></i>平均ゲイン</dt><dd>D を、無音以外のフレームで時間平均した周波数ごとの値。生成×4 の対数振幅に足す。</dd></div>
+      <div><dt><i></i>発話別EQ</dt><dd>同じ発話の融合から求めた平均ゲイン。発話ごとのイコライザ。</dd></div>
+      <div><dt><i></i>無音フレーム</dt><dd>発話内で最も強いフレームより、パワーが 40 dB 以上低いフレーム。生成×4 のフレームのパワーは、約 10 dB 下と約 57 dB 下に山を持ち、40 dB はその間にある。</dd></div>
+      <div><dt><i></i>ケプストラム</dt><dd>対数振幅のスペクトルを、逆フーリエ変換したもの。論文では 512 点で求める。</dd></div>
+      <div><dt><i></i>ケフレンシー</dt><dd>ケプストラムの横軸で、時間に当たる。小さい成分はスペクトルの大まかな形を表す。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>包絡</dt><dd>D のケフレンシー 0〜29 点の成分だけを残した、ゆるやかな形。29 点は 16 kHz で約 1.9 ms で、ピッチ周期の 2.5 ms 以上より短い。</dd></div>
+      <div><dt><i style="background:var(--foreground)"></i>細部</dt><dd>D から包絡を引いた残り。包絡と細部を両方足すと、融合の対数振幅に戻る。</dd></div>
+      <div><dt><i></i>W-small など</dt><dd>Whisper 系の認識器。W-turbo は large-v3-turbo、W-FT は FT 済みの Whisper。論文は Qwen3 も Whisper 系に数える。</dd></div>
+      <div><dt><i></i>Zipformer</dt><dd>韓国語の自発音声コーパスで学習した transducer 型の認識器。Whisper 系とは系統が異なる。</dd></div>
+      <div><dt><i></i>有意</dt><dd>話者単位の Wilcoxon 符号順位検定で、Holm 補正後の p が 0.05 未満。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">内容は卒論の長い版 <code>results/paper_asj7/main.tex</code> の 2.5 節（<code>sec:decomp</code>、145〜166 行）、4.4 節（<code>sec:res_decomp</code>、386〜402 行）、表7（<code>tab:why</code>、404〜419 行）、考察（500〜505 行）から。p 値は表（<code>tab:stat</code>、330〜358 行）から。短い版 <code>results/paper_asj7_short/main.tex</code> の 132〜136 行と 237〜240 行、303 行も使った。数値は元の学習の TAPS test。手順 1 と 2 のマス目と、手順 3 の曲線は、説明用の模式図で例。手順 4、5 とクイズの CER と p 値は論文の表そのまま。</p>
+</div>
+</main>
+
+<script>
+// Picture data: drawn before the engine runs, so the engine animates these shapes too.
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function tween(from, to, ms, frame) {
+    if (reduce) { frame(to); return Promise.resolve(); }
+    return new Promise(done => { const t0 = performance.now();
+      const tick = now => { const k = Math.min(1, (now - t0) / ms); frame(from.map((f, i) => f + (to[i] - f) * EASE(k))); k < 1 ? requestAnimationFrame(tick) : done(); };
+      requestAnimationFrame(tick); });
+  }
+  const press = (map, key) => Object.entries(map).forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === key)));
+
+  // Heat grid: each cell holds a teal rect and an ink rect. fn(c, r) returns [tealOpacity, inkOpacity].
+  function heat(gid, x, y, w, h, cols, rows) {
+    const g = document.getElementById(gid), cw = w / cols, ch = h / rows, cells = [];
+    el('rect', { x, y, width: w, height: h, rx: 4, class: 's', style: 'stroke-width:1.5' }, g);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const a = { x: (x + c * cw + 1).toFixed(1), y: (y + h - (r + 1) * ch + 1).toFixed(1), width: (cw - 2).toFixed(1), height: (ch - 2).toFixed(1), rx: 1.5 };
+      const p = el('rect', Object.assign({ class: 'acc cell', style: 'opacity:0' }, a), g);
+      const n = el('rect', Object.assign({ class: 'ink cell', style: 'opacity:0' }, a), g);
+      cells.push({ c, r, p, n });
+    }
+    return fn => cells.forEach(({ c, r, p, n }) => { const o = fn(c, r); p.style.opacity = o[0].toFixed(2); n.style.opacity = o[1].toFixed(2); });
+  }
+
+  // Steps 1 and 2: a schematic D. Row 0 is the lowest frequency. Not measured data.
+  const NC = 14, NR = 8;
+  const shapeR = [0.6, 0.75, 0.5, 0.15, -0.2, -0.45, -0.55, -0.3];
+  const dv = (c, r) => clamp(0.8 * shapeR[r] + 0.45 * Math.sin(c * 0.9 + r * 1.3) * (0.6 + 0.4 * Math.cos(c * 0.35)), -1, 1);
+  const meanR = r => { let s = 0; for (let c = 0; c < NC; c++) s += dv(c, r); return s / NC; };
+  const gv = (c, r) => clamp(0.15 + 0.8 * Math.exp(-r / 3.5) * (0.55 + 0.45 * Math.sin(c * 0.8 + 0.5)) + 0.15 * Math.sin(r * 1.7 + c * 0.4), 0, 1);
+  const yv = (c, r) => clamp(gv(c, r) + 0.25 * dv(c, r), 0, 1);
+  const fnD = (c, r) => { const d = dv(c, r); return [Math.max(d, 0) * 0.9, Math.max(-d, 0) * 0.9]; };
+  const fnM = (c, r) => { const d = meanR(r); return [Math.max(d, 0) * 0.9, Math.max(-d, 0) * 0.9]; };
+  heat('g1', 40, 70, 190, 120, NC, NR)((c, r) => [0.08 + 0.85 * yv(c, r), 0]);
+  heat('g2', 290, 70, 190, 120, NC, NR)((c, r) => [0, 0.08 + 0.85 * gv(c, r)]);
+  heat('g3', 540, 70, 190, 120, NC, NR)(fnD);
+
+  const setGrid2 = heat('g4', 60, 50, 400, 200, NC, NR);
+  setGrid2(fnD);
+  const b2 = document.getElementById('bars2');
+  for (let r = 0; r < NR; r++) {
+    const m = meanR(r), w = Math.abs(m) * 72, cy = 250 - (r + 0.5) * 25;
+    el('rect', { x: (m >= 0 ? 620 : 620 - w).toFixed(1), y: (cy - 8).toFixed(1), width: w.toFixed(1), height: 16, rx: 3, class: m >= 0 ? 'acc' : 'ink' }, b2);
+  }
+  const m2 = { frame: document.getElementById('m-frame'), mean: document.getElementById('m-mean') };
+  const READ2 = { frame: 'フレームごとの D：列ごとに形が違う。', mean: '平均ゲイン：どの列も同じ形になる。' };
+  Object.entries(m2).forEach(([k, b]) => b.addEventListener('click', () => {
+    press(m2, k); setGrid2(k === 'mean' ? fnM : fnD); document.getElementById('read2').textContent = READ2[k];
+  }));
+
+  // Step 3: a synthetic log spectrum = smooth shape (Gaussians) + a fine ripple at quefrency 64.
+  // The cepstrum, the cut at quefrency q and the smooth curve are computed for real (512-point, 257 bins).
+  const NB = 257, QN = 96, X = [];
+  const gs = (k, c, s, a) => a * Math.exp(-((k - c) ** 2) / (2 * s * s));
+  for (let k = 0; k < NB; k++) X[k] = gs(k, 12, 9, 8) + gs(k, 48, 14, 5.5) + gs(k, 122, 26, 4) + gs(k, 200, 18, -3) - 3 * k / 256 + 1.8 * Math.cos(2 * Math.PI * k * 64 / 512);
+  const cosT = []; for (let n = 0; n < QN; n++) { cosT[n] = []; for (let k = 0; k < NB; k++) cosT[n][k] = Math.cos(2 * Math.PI * k * n / 512); }
+  const cep = n => { let s = X[0] + X[256] * (n % 2 ? -1 : 1); for (let k = 1; k < 256; k++) s += 2 * X[k] * cosT[n][k]; return s / 512; };
+  const mean0 = cep(0); for (let k = 0; k < NB; k++) X[k] -= mean0;
+  const C = []; for (let n = 0; n < QN; n++) C[n] = cep(n);
+  const cmax = Math.max(...C.slice(1).map(Math.abs));
+  const xk = k => 110 + k / 256 * 620, S = 4.2;
+  const path = f => { let d = ''; for (let k = 0; k < NB; k++) d += (k ? 'L' : 'M') + xk(k).toFixed(1) + ' ' + f(k).toFixed(1) + ' '; return d; };
+  const pOrig = document.getElementById('cv-orig'), pEnv = document.getElementById('cv-env'), pDet = document.getElementById('cv-det');
+  pOrig.setAttribute('d', path(k => 89 - X[k] * S));
+  const bars3 = document.getElementById('bars3'), bar = [];
+  for (let n = 0; n < QN; n++) {
+    const h = n === 0 ? 1 : Math.max(1, Math.abs(C[n]) / cmax * 70);
+    bar.push(el('rect', { x: (110 + n * 6.46).toFixed(1), y: (316 - h).toFixed(1), width: 5, height: h.toFixed(1), rx: 1, class: 'acc' }, bars3));
+  }
+  const slider = document.getElementById('q'), qo = document.getElementById('qo'), rd1 = document.getElementById('rd1'), rd2 = document.getElementById('rd2');
+  function setQ(q) {
+    q = Math.round(q);
+    const Xe = []; for (let k = 0; k < NB; k++) { let s = C[0]; for (let n = 1; n <= q; n++) s += 2 * C[n] * cosT[n][k]; Xe[k] = s; }
+    pEnv.setAttribute('d', path(k => 89 - Xe[k] * S));
+    pDet.setAttribute('d', path(k => clamp(196 - (X[k] - Xe[k]) * S, 158, 234)));
+    bar.forEach((b, n) => { b.style.fill = n <= q ? '' : 'var(--line)'; });
+    slider.value = q; qo.textContent = '0〜' + q + ' 点';
+    rd1.textContent = q === 29 ? '残す範囲：0〜29 点（論文の値。16 kHz で約 1.9 ms）' : '残す範囲：0〜' + q + ' 点';
+    rd2.textContent = q === 29 ? '29 点はピッチ周期の 2.5 ms 以上より短いので、ピッチ由来の凹凸は入りにくい。'
+      : q < 29 ? '範囲が小さいので、山の形が、まだなまっている。'
+      : q < 64 ? '形はほぼ同じ。細かい凹凸は、まだ入らない。'
+      : '範囲が大きすぎて、細かい凹凸が包絡に入り始める。';
+  }
+  slider.addEventListener('input', () => setQ(+slider.value));
+  setQ(reduce ? 29 : 0);
+  window.__sweep = () => tween([0], [29], 1600, ([q]) => setQ(q));
+
+  // Steps 4, 5 and the check: CER of generated x4 with one part added. Values are from table 7 and the p table.
+  function chart(g, o) {
+    const ref = el('line', { y1: o.ys[0] - 22, y2: o.ys[4] + 22, class: 'ln', style: 'stroke-width:2' }, g);
+    el('line', { x1: o.x0, x2: o.x1, y1: o.ay, y2: o.ay, class: 'ln' }, g);
+    const ticks = [0, 1, 2, 3].map(() => ({ l: el('line', { y1: o.ay, y2: o.ay + 6, class: 'ln', style: 'stroke-width:2' }, g), t: el('text', { y: o.ay + 24, 'text-anchor': 'middle', class: 'tm' }, g) }));
+    const rows = o.ys.map((y, i) => ({
+      stick: el('line', { y1: y, y2: y, class: 'sl', style: 'stroke-width:4' }, g),
+      dot: el('circle', { cy: y, r: 7, class: i ? 'acc' : 'ink' }, g),
+      val: el('text', { y: y + 4, class: 'tm' }, g),
+    }));
+    let cur = null;
+    function put(a, fin) {
+      const lo = a[5], hi = a[6], X = u => o.x0 + (u - lo) / (hi - lo) * (o.x1 - o.x0), r0 = X(a[0]);
+      ref.setAttribute('x1', r0.toFixed(1)); ref.setAttribute('x2', r0.toFixed(1));
+      rows.forEach((r, i) => {
+        const x = X(a[i]), left = fin[i] < fin[0];
+        r.stick.setAttribute('x1', r0.toFixed(1)); r.stick.setAttribute('x2', x.toFixed(1));
+        r.stick.style.stroke = fin[i] > fin[0] ? 'var(--bad)' : 'var(--acc)';
+        r.dot.setAttribute('cx', x.toFixed(1));
+        r.val.setAttribute('x', (left ? x - 12 : x + 12).toFixed(1)); r.val.setAttribute('text-anchor', left ? 'end' : 'start');
+        r.val.textContent = fin[i].toFixed(3);
+      });
+    }
+    function setTicks(list, lo, hi, on) {
+      ticks.forEach((tk, i) => {
+        const v = list[i], x = v === undefined ? 0 : o.x0 + (v - lo) / (hi - lo) * (o.x1 - o.x0);
+        tk.l.setAttribute('x1', x.toFixed(1)); tk.l.setAttribute('x2', x.toFixed(1)); tk.t.setAttribute('x', x.toFixed(1));
+        tk.t.textContent = v === undefined || !on ? '' : v.toFixed(3); tk.l.style.opacity = v === undefined || !on ? 0 : 1;
+      });
+    }
+    return {
+      async show(v, lo, hi, tk, anim) {
+        const to = v.concat([lo, hi]);
+        if (!cur || !anim) { put(to, v); setTicks(tk, lo, hi, true); cur = to; return; }
+        setTicks(tk, lo, hi, false);
+        const from = cur; cur = to;
+        await tween(from, to, 500, a => put(a, v));
+        setTicks(tk, lo, hi, true);
+      },
+    };
+  }
+  const LAB = ['生成×4', '発話別EQ', '包絡だけ', '細部だけ', '融合'];
+  function labels(g, x, ys) { ys.forEach((y, i) => { const t = el('text', { x, y: y + 5, 'text-anchor': 'end', class: 't' }, g); t.textContent = LAB[i]; }); }
+  function legend(g, x, y) {
+    el('line', { x1: x, x2: x + 26, y1: y - 4, y2: y - 4, class: 'sl', style: 'stroke:var(--acc);stroke-width:4' }, g);
+    el('text', { x: x + 34, y, class: 'ts' }, g).textContent = '生成×4 より低い';
+    el('line', { x1: x + 170, x2: x + 196, y1: y - 4, y2: y - 4, class: 'sl', style: 'stroke:var(--bad);stroke-width:4' }, g);
+    el('text', { x: x + 204, y, class: 'ts' }, g).textContent = '生成×4 より高い';
+  }
+  // Table 7 (original training): generated x4, EQ, envelope, detail, fusion. p = Holm-adjusted, vs generated x4.
+  const R = {
+    small:  { v: [0.169, 0.170, 0.166, 0.169, 0.163], lo: 0.160, hi: 0.174, tk: [0.160, 0.165, 0.170], env: [false, '0.078'], fus: [true, '0.020'] },
+    medium: { v: [0.150, 0.151, 0.146, 0.151, 0.144], lo: 0.140, hi: 0.154, tk: [0.140, 0.145, 0.150], env: [true, '0.049'], fus: [true, '0.018'] },
+    turbo:  { v: [0.131, 0.131, 0.126, 0.132, 0.125], lo: 0.121, hi: 0.135, tk: [0.125, 0.130, 0.135], env: [true, '0.018'], fus: [true, '0.018'] },
+    ft:     { v: [0.100, 0.100, 0.096, 0.099, 0.092], lo: 0.088, hi: 0.104, tk: [0.090, 0.095, 0.100], env: [true, '0.027'], fus: [true, '0.018'] },
+    qwen:   { v: [0.097, 0.096, 0.097, 0.099, 0.094], lo: 0.092, hi: 0.104, tk: [0.095, 0.100], env: [false, '1.000'], fus: [false, '0.422'] },
+    zip:    { v: [0.433, 0.417, 0.510, 0.444, 0.483], lo: 0.39, hi: 0.54, tk: [0.40, 0.45, 0.50] },
+  };
+
+  // Step 4: full-width chart with a significance column, live per recognizer.
+  const ys4 = [80, 132, 184, 236, 288], g4 = document.getElementById('gr');
+  labels(g4, 156, ys4);
+  legend(g4, 170, 358);
+  const ch4 = chart(g4, { x0: 170, x1: 530, ys: ys4, ay: 316 });
+  const sigG = document.getElementById('gr-sig'), sigT = ys4.map(y => ({
+    a: el('text', { x: 584, y: y + 1, class: 't' }, sigG), b: el('text', { x: 584, y: y + 18, class: 'tm' }, sigG) }));
+  function sig(k) {
+    const r = R[k];
+    return [['基準', ''], ['有意でない', '±2%以内'], [r.env[0] ? '有意' : '有意でない', 'p=' + r.env[1]], ['有意な改善なし', ''], [r.fus[0] ? '有意' : '有意でない', 'p=' + r.fus[1]]];
+  }
+  function show4(k, anim) {
+    const r = R[k]; ch4.show(r.v, r.lo, r.hi, r.tk, anim);
+    sig(k).forEach(([a, b], i) => { sigT[i].a.textContent = a; sigT[i].b.textContent = b; });
+  }
+  show4('medium', false);
+  const rb = { small: document.getElementById('r-small'), medium: document.getElementById('r-medium'), turbo: document.getElementById('r-turbo'), ft: document.getElementById('r-ft'), qwen: document.getElementById('r-qwen') };
+  Object.entries(rb).forEach(([k, b]) => b.addEventListener('click', () => { press(rb, k); show4(k, true); }));
+
+  // Step 5: two panels, W-medium and Zipformer.
+  const ys5 = [80, 124, 168, 212, 256], gA = document.getElementById('gA'), gB = document.getElementById('gB');
+  labels(gA, 116, ys5);
+  const cA = chart(gA, { x0: 130, x1: 370, ys: ys5, ay: 288 }), cB = chart(gB, { x0: 460, x1: 700, ys: ys5, ay: 288 });
+  cA.show(R.medium.v, R.medium.lo, R.medium.hi, R.medium.tk, false);
+  cB.show(R.zip.v, R.zip.lo, R.zip.hi, R.zip.tk, false);
+
+  // The check picture: one panel, W-turbo or Zipformer.
+  const ys6 = [60, 104, 148, 192, 236], gC = document.getElementById('gc');
+  labels(gC, 214, ys6);
+  legend(gC, 230, 322);
+  const cC = chart(gC, { x0: 230, x1: 640, ys: ys6, ay: 272 });
+  cC.show(R.turbo.v, R.turbo.lo, R.turbo.hi, R.turbo.tk, false);
+  window.__chk = (k, anim) => { const r = R[k]; return cC.show(r.v, r.lo, r.hi, r.tk, anim); };
+})();
+</script>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  function prep(root) {
+    root.querySelectorAll(SHAPES).forEach(el => {
+      if (el.closest('marker')) return;
+      const cs = getComputedStyle(el);
+      if (cs.strokeDasharray !== 'none' && !el.classList.contains('dr')) { el.classList.add('fd'); return; }
+      if (cs.stroke !== 'none') { el.setAttribute('pathLength', '1'); el.classList.add('dr'); }
+    });
+  }
+  prep(document.getElementById('sym'));
+  const pics = [...document.querySelectorAll('.card svg')];
+  pics.forEach(svg => {
+    prep(svg);
+    if (reduce) return;
+    [...svg.children].filter(el => !['title', 'defs', 'desc'].includes(el.tagName)).forEach(el => el.classList.add('item', 'pre'));
+  });
+  const STAGGER = 45, built = new WeakSet();
+  function build(svg) {
+    if (built.has(svg) || reduce) return Promise.resolve();
+    built.add(svg);
+    const items = [...svg.querySelectorAll(':scope > .item')];
+    items.forEach((el, i) => {
+      const delay = i * STAGGER;
+      el.style.setProperty('--delay', delay + 'ms');
+      const arrows = el.matches('.ar') ? [el] : [...el.querySelectorAll('.ar')];
+      arrows.forEach(a => { a.classList.add('hl'); setTimeout(() => a.classList.remove('hl'), delay + 800); });
+      el.classList.remove('pre');
+    });
+    return wait(items.length * STAGGER + 1200);
+  }
+  const ns = 'http://www.w3.org/2000/svg', TAIL = [1, 0.45, 0.25, 0.12], flows = new Map();
+  function flowFor(svg) {
+    if (flows.has(svg)) return flows.get(svg);
+    const dots = fill => TAIL.map((_, j) => { const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('r', String(5.5 - j)); c.setAttribute('class', 'flow'); c.style.fill = fill; c.style.opacity = 0; svg.appendChild(c); return c; });
+    const list = [...svg.querySelectorAll('.ar.a')].map(p => ({ p, len: p.getTotalLength(), out: dots('var(--acc)') }));
+    const f = { list, amp: 0 }; flows.set(svg, f); return f;
+  }
+  function trail(p, len, dots, u, amp) {
+    dots.forEach((c, j) => {
+      const v = u - j * 0.035;
+      if (v <= 0 || v >= 1 || amp < 0.01) { c.style.opacity = 0; return; }
+      const pt = p.getPointAtLength(len * EASE(v));
+      c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2));
+      const edge = Math.min(1, v / 0.22, (1 - v) / 0.22);
+      c.style.opacity = (amp * edge * edge * (3 - 2 * edge) * TAIL[j]).toFixed(3);
+    });
+  }
+  let live = null, raf = 0;
+  const t0 = performance.now();
+  function loop() {
+    const T = 3400, k = ((performance.now() - t0) % T) / T;
+    if (live && ready.has(live)) flowFor(live);
+    let moving = false;
+    flows.forEach((f, svg) => {
+      f.amp += ((svg === live ? 1 : 0) - f.amp) * 0.08;
+      if (f.amp < 0.01 && svg !== live) { if (f.amp > 0) { f.amp = 0; f.list.forEach(x => trail(x.p, x.len, x.out, 0, 0)); } return; }
+      moving = true;
+      f.list.forEach(({ p, len, out }) => trail(p, len, out, k / 0.9, f.amp));
+    });
+    raf = moving || live ? requestAnimationFrame(loop) : 0;
+  }
+  function setLive(svg) { if (svg === live) return; live = svg; if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  const runFlow = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
+
+  // Scripts: in step 3 the cut-off quefrency sweeps from 0 to 29 once, so the smooth curve grows into its shape.
+  const SCRIPTS = { async sweep() { await window.__sweep(); } };
+
+  const ready = new WeakSet(), ratio = new Map();
+  function pickLive() {
+    let best = null, top = 0.45;
+    ratio.forEach((r, svg) => { if (r > top && !svg.closest('[hidden]')) { best = svg; top = r; } });
+    setLive(best);
+  }
+  const io = new IntersectionObserver(entries => { entries.forEach(e => ratio.set(e.target, e.intersectionRatio)); pickLive(); }, { threshold: [0, 0.3, 0.45, 0.6, 0.8, 1] });
+  pics.forEach(svg => io.observe(svg));
+  const draw = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || built.has(e.target)) return;
+    const svg = e.target; draw.unobserve(svg);
+    wait(performance.now() < 1500 ? 500 : 0).then(() => build(svg)).then(async () => {
+      const s = SCRIPTS[svg.dataset.script]; if (s) await s(svg);
+      ready.add(svg); runFlow();
+    });
+  }), { rootMargin: '0px 0px -38% 0px', threshold: 0 });
+  pics.forEach(svg => { if (!svg.closest('[hidden]')) draw.observe(svg); });
+  if (!reduce) {
+    const steps = [...document.querySelectorAll('.step')];
+    const enter = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); enter.observe(st); } });
+  }
+
+  // The check.
+  const ANSWER = 'env';
+  const VERDICT = '<b>包絡</b>です。W-turbo では、包絡だけで生成×4 より約 3〜4% 下がり、有意でした。発話別EQだけと細部だけでは、有意な改善がありませんでした。';
+  let guess = null;
+  const reveal = document.getElementById('reveal'), hint = document.getElementById('hint');
+  const verdict = document.getElementById('verdict'), card = document.getElementById('check-card');
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('done')) return;
+    guess = b.dataset.guess;
+    choices.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    reveal.disabled = false; hint.hidden = true;
+  }));
+  reveal.addEventListener('click', async () => {
+    const right = guess === ANSWER;
+    choices.forEach(x => {
+      x.classList.add('done'); x.disabled = true;
+      if (x.dataset.guess === ANSWER) x.classList.add('right');
+      else if (x.dataset.guess === guess) x.classList.add('wrong');
+    });
+    verdict.innerHTML = (right ? '<span class="badge ok">正解</span>' : '<span class="badge no">惜しい</span>') + VERDICT;
+    verdict.hidden = false; reveal.hidden = true; card.hidden = false;
+    const svg = card.querySelector('svg');
+    await build(svg); ready.add(svg); pickLive(); runFlow();
+    document.getElementById('assume').hidden = false;
+  });
+  const cT = document.getElementById('c-turbo'), cZ = document.getElementById('c-zip'), note = document.getElementById('assume-note');
+  function cw(zip) {
+    cT.setAttribute('aria-pressed', String(!zip)); cZ.setAttribute('aria-pressed', String(zip));
+    window.__chk(zip ? 'zip' : 'turbo', true);
+    note.innerHTML = zip ? 'Zipformer では、包絡だけで 0.433 から 0.510 に<b>上がります</b>。下がるのは発話別EQだけ（0.417）です。包絡の効き方は、認識器の系統で逆になります。' : 'W-turbo では、包絡だけで 0.131 から 0.126 に下がります。';
+  }
+  cT.addEventListener('click', () => cw(false)); cZ.addEventListener('click', () => cw(true));
+})();
+</script>

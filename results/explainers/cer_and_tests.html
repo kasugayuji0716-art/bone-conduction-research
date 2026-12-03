@@ -1,0 +1,593 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CER の数え方と、結果の検定</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; flex: none; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>卒論の CER と検定は、<br>どう数えているの？</h1>
+  <p class="lead">認識の誤りは、<b>文字単位</b>で数えます。条件どうしの差は、<b>話者ごとの平均 CER</b> に <b>Wilcoxon 符号順位検定</b>をかけ、<b>Holm 法</b>で補正して確かめます。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>CER ＝ 直す回数 ÷ 正解の文字数</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 270" role="img" aria-label="正解の文字列と認識結果の文字列を並べ、置換、削除、挿入の 3 回を数える。3 回を正解の 6 文字で割ると CER は 0.50 になる">
+        <text x="30" y="60" class="t" style="fill:var(--och-t)">正解</text>
+        <text x="30" y="130" class="t">認識結果</text>
+        <g id="formula1">
+          <rect x="150" y="190" width="150" height="44" rx="12" class="blk"/>
+          <text x="225" y="218" text-anchor="middle" class="tw">編集 3 回</text>
+          <text x="322" y="220" text-anchor="middle" class="tb">÷</text>
+          <rect x="345" y="190" width="170" height="44" rx="12" class="och"/>
+          <text x="430" y="218" text-anchor="middle" class="t" style="fill:#1a1300">正解 6 文字</text>
+          <text x="540" y="220" text-anchor="middle" class="tb">＝</text>
+          <rect x="565" y="190" width="150" height="44" rx="12" class="blk"/>
+          <text x="640" y="218" text-anchor="middle" class="tw">CER 0.50</text>
+        </g>
+        <text x="150" y="258" class="ts">置換 1 ＋ 削除 1 ＋ 挿入 1 ＝ 編集 3 回（例）</text>
+      </svg>
+    </div>
+    <p class="cap"><b>CER</b> は、正解に直す回数（置換・削除・挿入）を、正解の文字数で割った値です。上の文字列は、説明用の例です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>数え方の決まり。まず句読点を除く</h2>
+    <div class="toggle" role="group" aria-label="句読点の扱い">
+      <button type="button" id="p-keep" aria-pressed="true">句読点を残す</button>
+      <button type="button" id="p-drop" aria-pressed="false">句読点を除く（卒論）</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 300" role="img" aria-label="句読点のない正解と、文末に句点が付いた Whisper の出力を比べる。句読点を残すと CER は 0.17、除くと 0.00 になる。下に、空白も 1 文字、仏語は小文字、1 発話の CER は最大 1.0 の 3 つの決まりを示す">
+        <text x="30" y="52" class="t" style="fill:var(--och-t)">正解（句読点なし）</text>
+        <text x="30" y="112" class="t">Whisper の出力</text>
+        <g id="punct">
+          <text x="602" y="78" text-anchor="middle" class="ts">句読点</text>
+        </g>
+        <rect x="190" y="148" width="440" height="40" rx="12" class="blk"/>
+        <text id="res2" x="410" y="174" text-anchor="middle" class="tw">編集 1 回 ÷ 正解 6 文字 ＝ CER 0.17</text>
+        <rect x="30" y="212" width="226" height="72" rx="12" class="lavf"/>
+        <text x="143" y="241" text-anchor="middle" class="t">空白も 1 文字</text>
+        <text x="143" y="264" text-anchor="middle" class="ts">Zipformer は空白を出さない</text>
+        <rect x="267" y="212" width="226" height="72" rx="12" class="lavf"/>
+        <text x="380" y="241" text-anchor="middle" class="t">仏語は小文字にする</text>
+        <text x="380" y="264" text-anchor="middle" class="ts">大文字と小文字を同じ字に</text>
+        <rect x="504" y="212" width="226" height="72" rx="12" class="lavf"/>
+        <text x="617" y="241" text-anchor="middle" class="t">1 発話の CER は最大 1.0</text>
+        <text x="617" y="264" text-anchor="middle" class="ts">打ち切ってから平均する</text>
+      </svg>
+    </div>
+    <p class="cap">ボタンで切り替えてください。TAPS の正解に句読点はないので、<b>句読点を残すと、正しく読めた文にも誤りが付きます。</b>下の 3 つも、卒論の決まりです。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>検定の単位は話者。10 話者から 10 組ができる</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 320" role="img" aria-label="テストの 10 話者がそれぞれ 100 発話を持つ。話者ごとに CER を平均し、条件 A と条件 B の 2 つの値の組を 10 組つくる。どの話者でも条件 B の方が CER が低い例">
+        <text x="100" y="26" class="t">各話者 100 発話</text>
+        <text x="305" y="156" text-anchor="middle" class="ts">平均</text>
+        <path d="M272 170 L340 170" class="ar a"/>
+        <text x="390" y="26" class="t">話者の平均 CER（左ほど低い）</text>
+        <g id="rows3"></g>
+        <circle cx="400" cy="304" r="6" class="ink"/>
+        <text x="412" y="309" class="ts">条件 A</text>
+        <circle cx="492" cy="304" r="6" class="acc"/>
+        <text x="504" y="309" class="ts">条件 B</text>
+        <text x="720" y="309" text-anchor="end" class="t">対は 10 組</text>
+      </svg>
+    </div>
+    <p class="cap">テストの話者は 10 人で、各話者に 100 発話があります。検定に入るのは 1000 発話ではなく、<b>話者ごとの平均 CER の 10 組</b>です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>全員が同じ向きなら、p は最小になる</h2>
+    <div class="toggle" role="group" aria-label="話者ごとの差の向き">
+      <button type="button" id="s4-all" aria-pressed="true">全員が改善</button>
+      <button type="button" id="s4-min" aria-pressed="false">差が最小の 1 人が悪化</button>
+      <button type="button" id="s4-max" aria-pressed="false">差が最大の 1 人が悪化</button>
+      <button type="button" id="s4-half" aria-pressed="false">5 人ずつ</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="10 話者の差を、差の小さい順に順位 1 から 10 とし、棒の長さで示す。上向きは条件 B の CER が低い話者。全員が上向きのとき、両側の p は約 0.002 で最小になる">
+        <text x="60" y="20" class="ts">順位（差の小さい順）</text>
+        <g id="nums4"></g>
+        <line x1="50" y1="170" x2="482" y2="170" class="ln"/>
+        <g id="bars4"></g>
+        <rect x="510" y="32" width="14" height="14" rx="3" class="acc"/>
+        <text x="532" y="44" class="ts">上：条件 B の CER が低い</text>
+        <rect x="510" y="58" width="14" height="14" rx="3" class="ink"/>
+        <text x="532" y="70" class="ts">下：条件 B の CER が高い</text>
+        <text x="510" y="116" class="t">上の順位の和</text>
+        <text id="sp4" x="740" y="116" text-anchor="end" class="tb">55</text>
+        <text x="510" y="144" class="t">下の順位の和</text>
+        <text id="sn4" x="740" y="144" text-anchor="end" class="tb">0</text>
+        <text x="510" y="172" class="t">小さい方の和 W</text>
+        <text id="w4" x="740" y="172" text-anchor="end" class="tb">0</text>
+        <rect x="510" y="196" width="230" height="72" rx="12" class="blk"/>
+        <text x="625" y="220" text-anchor="middle" class="tw" style="font-weight:500;font-size:13px">両側の p 値（正確な値）</text>
+        <text id="p4" x="625" y="254" text-anchor="middle" class="tw" style="font-size:26px;font-weight:800">0.002</text>
+        <text x="60" y="318" class="ts">棒の長さ ＝ 順位。値は説明用の例</text>
+      </svg>
+    </div>
+    <p class="cap">差の大きさに順位を付け、上向きの順位の和と下向きの和を比べます。<b>全員が同じ向きなら p は最小で、10 話者では約 0.002 です。</b></p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>認識器の数を掛けて、p を補正する（Holm 法）</h2>
+    <div class="toggle" role="group" aria-label="検定の数">
+      <button type="button" id="m-1" aria-pressed="false">1 つだけ</button>
+      <button type="button" id="m-9" aria-pressed="true">9 種（卒論の TAPS）</button>
+      <button type="button" id="m-27" aria-pressed="false">27（例）</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 300" role="img" aria-label="全員が同じ向きのときの最小の p 約 0.002 に、検定の数 9 を掛けると 0.018 になる。有意水準 0.05 より小さい。検定の数が 27 なら 0.053 で、0.05 を超える">
+        <text x="30" y="24" class="t">検定の数 m（認識器の数）</text>
+        <g id="mdots"></g>
+        <text id="mlabel" x="30" y="150" class="ts">9 種の認識器。卒論の TAPS の設定です。</text>
+        <text x="380" y="24" class="t">一番小さい p に、m を掛ける</text>
+        <rect x="380" y="40" width="100" height="56" rx="12" class="blk"/>
+        <text x="430" y="76" text-anchor="middle" class="tw" style="font-size:22px;font-weight:800">0.002</text>
+        <text x="430" y="114" text-anchor="middle" class="ts">最小の p</text>
+        <text x="498" y="76" text-anchor="middle" class="tb">×</text>
+        <rect x="516" y="40" width="64" height="56" rx="12" class="lavf"/>
+        <text id="mval" x="548" y="76" text-anchor="middle" class="tb" style="font-size:22px">9</text>
+        <text x="598" y="76" text-anchor="middle" class="tb">＝</text>
+        <rect x="620" y="40" width="120" height="56" rx="12" class="blk"/>
+        <text id="cval" x="680" y="76" text-anchor="middle" class="tw" style="font-size:22px;font-weight:800">0.018</text>
+        <text x="680" y="114" text-anchor="middle" class="ts">補正後の p</text>
+        <line x1="60" y1="215" x2="700" y2="215" class="ln"/>
+        <path d="M593 182 L593 226" class="sl" style="stroke:var(--bad);stroke-dasharray:5 5"/>
+        <text x="593" y="172" text-anchor="middle" class="ts">有意水準 0.05</text>
+        <circle id="rawdot" cx="81" cy="215" r="8" class="ink"/>
+        <text id="rawlab" x="81" y="248" text-anchor="middle" class="ts">補正前 0.002</text>
+        <circle id="cordot" cx="248" cy="215" r="8" class="blk"/>
+        <text id="corlab" x="248" y="248" text-anchor="middle" class="ts">補正後 0.018</text>
+        <text id="verd5" x="380" y="282" text-anchor="middle" class="tb">0.018 は 0.05 より小さい。有意です。</text>
+      </svg>
+    </div>
+    <p class="cap">Holm 法は、一番小さい p に検定の数を掛けます。<b>補正の対象は認識器だけで、試した条件の全部ではありません。</b>融合の採用も test の結果を見て決めたので、TAPS の分析は<b>探索的</b>です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s6" id="check">
+    <h2 id="s6"><span class="n">?</span>先に予想してみる</h2>
+    <div class="card quiz">
+      <p class="quiz-q">TAPS の 10 話者で、全員が同じ向きに改善しました。9 種の認識器のすべてで同じでした。補正後の p は、どこまで小さくなれるでしょう？</p>
+      <div class="choices" role="radiogroup" aria-label="あなたの予想">
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="a"><span class="mark" aria-hidden="true"></span><span><span class="key">A</span>発話が 1000 個あるので、0.002 よりずっと小さくなれる</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="b"><span class="mark" aria-hidden="true"></span><span><span class="key">B</span>10 話者しかないので、0.018 より小さくならない</span></button>
+      </div>
+      <div class="quiz-foot">
+        <button type="button" class="btn" id="reveal" disabled>答えを確かめる</button>
+        <span class="hint" id="hint">先に答えを選んでください。</span>
+      </div>
+      <p class="verdict" id="verdict" hidden aria-live="polite"></p>
+      <div class="pic scroll" id="check-card" hidden>
+        <svg viewBox="0 0 760 175" role="img" aria-label="p の数直線。10 話者では、補正前の最小は約 0.002、9 種で補正すると 0.018 で、有意水準 0.05 より小さい">
+          <line x1="60" y1="90" x2="700" y2="90" class="ln"/>
+          <path d="M517 62 L517 106" class="sl" style="stroke:var(--bad);stroke-dasharray:5 5"/>
+          <text x="517" y="52" text-anchor="middle" class="ts">有意水準 0.05</text>
+          <circle id="craw" cx="78" cy="90" r="8" class="ink"/>
+          <text id="crawl" x="78" y="128" text-anchor="middle" class="ts">補正前 0.002</text>
+          <circle id="ccor" cx="221" cy="90" r="8" class="blk"/>
+          <text id="ccorl" x="221" y="128" text-anchor="middle" class="ts">補正後 0.018</text>
+          <text id="coff" x="700" y="160" text-anchor="end" class="t" style="opacity:0">× 9 ＝ 0.56（図の外）</text>
+        </svg>
+      </div>
+      <div class="assume" id="assume" hidden>
+        <p class="quiz-q small">条件を1つ変えます。話者が 5 人しかいないと、どうなるでしょう？（例）</p>
+        <div class="toggle" role="group" aria-label="話者の数">
+          <button type="button" id="c-10" aria-pressed="true">10 話者</button>
+          <button type="button" id="c-5" aria-pressed="false">5 話者（例）</button>
+        </div>
+        <p class="verdict" id="assume-note">10 話者では、取りうる最小の p は約 0.002 です。</p>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i></i>CER</dt><dd>文字誤り率。正解に直す回数を、正解の文字数で割った値。小さいほどよく合っている。</dd></div>
+      <div><dt><i style="background:var(--och)"></i>正解</dt><dd>認識結果と比べる、正しい文字列。TAPS の正解に句読点はない。</dd></div>
+      <div><dt><i></i>編集</dt><dd>文字列を正解に直す 1 回の操作。置換、削除、挿入の 3 種類がある。</dd></div>
+      <div><dt><i></i>打ち切り</dt><dd>1 発話の CER が 1.0 を超えたとき、1.0 にそろえること。そのあとで全発話の平均を取る。</dd></div>
+      <div><dt><i></i>通常の CER</dt><dd>全発話の編集の合計を、正解の文字数の合計で割った値。卒論の値と、主な傾向は同じだった。</dd></div>
+      <div><dt><i></i>認識器</dt><dd>音声を文字にするモデル。TAPS では 9 種を評価した。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>条件 B</dt><dd>比べる 2 つの条件のうち、CER が低い方の例。条件 A は比べる相手。</dd></div>
+      <div><dt><i></i>Wilcoxon 符号順位検定</dt><dd>2 条件の差の大きさに順位を付け、改善した側と悪化した側の順位の和を比べる検定。</dd></div>
+      <div><dt><i></i>両側</dt><dd>どちらの向きの差も数える検定。「条件 B が低い」と「高い」の両方を見る。</dd></div>
+      <div><dt><i></i>p 値</dt><dd>差がないのに、これだけ偏る確率。小さいほど、偶然とは考えにくい。</dd></div>
+      <div><dt><i></i>Holm 法</dt><dd>検定が複数あるときの補正。p を小さい順に並べ、一番小さい p に検定の数を掛ける。次の p には 1 つ少ない数を掛ける。</dd></div>
+      <div><dt><i></i>有意水準</dt><dd>卒論では、補正後の p に対して 0.05。</dd></div>
+      <div><dt><i></i>探索的</dt><dd>結果を見ながら進めた分析。融合の採用は、Whisper-small 以外の認識器の test の結果も見て決めた。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">数え方と検定は、卒論の実験条件の節から。<code>results/paper_asj7/main.tex</code> の 201 行（話者と発話の数）と 222〜230 行、短縮版 <code>results/paper_asj7_short/main.tex</code> の 184〜188 行（最小の p 約 0.002）。句読点を除く理由は <code>CLAUDE.md</code> の「評価方法の変更」の段落から。手順 1 の文字列と 3 と 6 と 0.50、手順 2 の 0.17、手順 3 の点の位置、手順 4 の棒（p 値は 1〜10 の順位から正確に計算）、手順 5 の 27 と 0.053、予想の 5 話者は、説明用の例。0.002 は 2 ÷ 2<sup>10</sup>（1024）、0.018 は 0.002 × 9 の計算。</p>
+</div>
+</main>
+
+<script>
+// Picture data: drawn before the engine runs, so the engine animates these shapes too.
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent, before) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (before) parent.insertBefore(e, before); else parent.appendChild(e); return e; };
+  const txt = (e, s) => { e.textContent = s; return e; };
+
+  // Step 1: seven columns. Reference and recognition result are aligned. Columns 3, 5 and 6 are errors.
+  (() => {
+    const svg = document.querySelector('#formula1').parentNode, anchor = document.getElementById('formula1');
+    const REF = ['さ', 'く', 'ら', 'が', 'さ', '', 'く'], HYP = ['さ', 'く', '', 'が', 'ざ', 'い', 'く'], OPS = ['', '', '削除', '', '置換', '挿入', ''];
+    for (let c = 0; c < 7; c++) {
+      const g = el('g', {}, svg, anchor), x = 150 + c * 64, bad = OPS[c] !== '';
+      el('line', { x1: x + 28, y1: 78, x2: x + 28, y2: 100, class: 'ln', style: bad ? 'stroke:var(--bad)' : '' }, g);
+      if (REF[c]) { el('rect', { x, y: 30, width: 56, height: 48, rx: 8, class: 'och' }, g); txt(el('text', { x: x + 28, y: 62, 'text-anchor': 'middle', class: 't', style: 'fill:#1a1300;font-size:22px' }, g), REF[c]); }
+      else el('rect', { x, y: 30, width: 56, height: 48, rx: 8, fill: 'none', style: 'fill:none;stroke:var(--muted-foreground);stroke-width:2;stroke-dasharray:5 5' }, g);
+      if (HYP[c]) { el('rect', { x, y: 100, width: 56, height: 48, rx: 8, class: 's', style: bad ? 'stroke:var(--bad)' : '' }, g); txt(el('text', { x: x + 28, y: 132, 'text-anchor': 'middle', class: 't', style: 'font-size:22px' }, g), HYP[c]); }
+      else el('rect', { x, y: 100, width: 56, height: 48, rx: 8, style: 'fill:none;stroke:var(--bad);stroke-width:2;stroke-dasharray:5 5' }, g);
+      if (bad) txt(el('text', { x: x + 28, y: 172, 'text-anchor': 'middle', class: 't', style: 'fill:var(--bad)' }, g), OPS[c]);
+    }
+  })();
+
+  // Step 2: reference of six characters, output of six characters plus a full stop.
+  (() => {
+    const svg = document.querySelector('#punct').parentNode, anchor = document.getElementById('punct');
+    const S = ['さ', 'く', 'ら', 'が', 'さ', 'く'];
+    S.forEach((ch, c) => {
+      const g = el('g', {}, svg, anchor), x = 190 + c * 64;
+      el('rect', { x, y: 24, width: 56, height: 44, rx: 8, class: 'och' }, g);
+      txt(el('text', { x: x + 28, y: 55, 'text-anchor': 'middle', class: 't', style: 'fill:#1a1300;font-size:22px' }, g), ch);
+      el('rect', { x, y: 84, width: 56, height: 44, rx: 8, class: 's' }, g);
+      txt(el('text', { x: x + 28, y: 115, 'text-anchor': 'middle', class: 't', style: 'font-size:22px' }, g), ch);
+    });
+    const p = document.getElementById('punct');
+    el('rect', { x: 574, y: 84, width: 56, height: 44, rx: 8, class: 's', style: 'stroke:var(--bad)' }, p);
+    txt(el('text', { x: 602, y: 115, 'text-anchor': 'middle', class: 't', style: 'font-size:22px' }, p), '。');
+  })();
+
+  // Step 3: ten speakers. Small squares are utterances (schematic). A is the dark dot, B the teal dot, B always lower.
+  (() => {
+    const g = document.getElementById('rows3');
+    const A = [560, 610, 520, 640, 580, 540, 600, 650, 570, 620], D = [40, 60, 30, 50, 80, 25, 45, 70, 35, 55];
+    for (let i = 0; i < 10; i++) {
+      const y = 56 + i * 24, r = el('g', {}, g);
+      txt(el('text', { x: 30, y: y + 5, class: 'ts' }, r), '話者 ' + (i + 1));
+      for (let k = 0; k < 20; k++) el('rect', { x: 100 + k * 8, y: y - 5, width: 6, height: 10, rx: 1, class: 'ink', opacity: 0.35 }, r);
+      el('line', { x1: A[i] - D[i], y1: y, x2: A[i], y2: y, class: 'ln' }, r);
+      el('circle', { cx: A[i], cy: y, r: 6, class: 'ink' }, r);
+      el('circle', { cx: A[i] - D[i], cy: y, r: 6, class: 'acc' }, r);
+    }
+  })();
+
+  // Step 4: ranks 1..10 as bars. Exact two-sided signed-rank p from the number of rank subsets.
+  const CNT = new Array(56).fill(0); CNT[0] = 1;
+  for (let k = 1; k <= 10; k++) for (let s = 55; s >= k; s--) CNT[s] += CNT[s - k];
+  const fmt = p => p < 0.1 ? p.toFixed(3) : p.toFixed(2);
+  (() => {
+    const bars = document.getElementById('bars4'), nums = document.getElementById('nums4'), R = [];
+    for (let i = 0; i < 10; i++) {
+      const h = (i + 1) * 12, x = 60 + i * 42, cx = x + 15;
+      const r = el('rect', { x, y: 170 - h, width: 30, height: h, rx: 3, class: 'acc' }, bars);
+      r.style.transformOrigin = cx + 'px 170px'; r.style.transition = 'transform .5s cubic-bezier(.65,0,.35,1)';
+      R.push(r);
+      txt(el('text', { x: cx, y: 40, 'text-anchor': 'middle', class: 'tm' }, nums), String(i + 1));
+    }
+    const SC = { all: [1,2,3,4,5,6,7,8,9,10], min: [2,3,4,5,6,7,8,9,10], max: [1,2,3,4,5,6,7,8,9], half: [2,4,6,8,10] };
+    const btn = { all: 's4-all', min: 's4-min', max: 's4-max', half: 's4-half' };
+    window.__set4 = key => {
+      const up = new Set(SC[key]); let sp = 0;
+      R.forEach((r, i) => { const u = up.has(i + 1); if (u) sp += i + 1; r.style.transform = u ? '' : 'scaleY(-1)'; r.setAttribute('class', u ? 'acc' : 'ink'); });
+      const sn = 55 - sp, W = Math.min(sp, sn); let c = 0; for (let k = 0; k <= W; k++) c += CNT[k];
+      const p = Math.min(1, 2 * c / 1024);
+      document.getElementById('sp4').textContent = sp; document.getElementById('sn4').textContent = sn;
+      document.getElementById('w4').textContent = W; document.getElementById('p4').textContent = fmt(p);
+      Object.entries(btn).forEach(([k, id]) => document.getElementById(id).setAttribute('aria-pressed', String(k === key)));
+    };
+    Object.entries(btn).forEach(([k, id]) => document.getElementById(id).addEventListener('click', () => window.__set4(k)));
+  })();
+
+  // Step 5: m tests, smallest p times m, on a number line from 0 to 0.06.
+  (() => {
+    const P0 = 2 / 1024, X = p => 60 + p / 0.06 * 640, dots = document.getElementById('mdots');
+    const LAB = { 1: '1 つだけ。補正は要りません。', 9: '9 種の認識器。卒論の TAPS の設定です。', 27: '例：試した条件も数えて 27 個です。' };
+    const bt = { 1: document.getElementById('m-1'), 9: document.getElementById('m-9'), 27: document.getElementById('m-27') };
+    function setM(m) {
+      Object.entries(bt).forEach(([k, b]) => b.setAttribute('aria-pressed', String(+k === m)));
+      dots.replaceChildren();
+      for (let i = 0; i < m; i++) el('circle', { cx: 50 + 30 * (i % 9), cy: 62 + 30 * Math.floor(i / 9), r: 10, class: 'blk' }, dots);
+      document.getElementById('mlabel').textContent = LAB[m];
+      const c = P0 * m;
+      document.getElementById('mval').textContent = m;
+      document.getElementById('cval').textContent = fmt(c);
+      document.getElementById('rawdot').setAttribute('cx', X(P0).toFixed(1));
+      document.getElementById('rawlab').setAttribute('x', X(P0).toFixed(1));
+      const one = m === 1;
+      ['cordot', 'corlab'].forEach(id => { const e = document.getElementById(id); e.setAttribute('style', one ? 'opacity:0' : ''); e.setAttribute(id === 'cordot' ? 'cx' : 'x', X(c).toFixed(1)); });
+      document.getElementById('corlab').textContent = '補正後 ' + fmt(c);
+      document.getElementById('verd5').textContent = fmt(c) + (c < 0.05 ? ' は 0.05 より小さい。有意です。' : ' は 0.05 より大きい。有意ではありません。');
+    }
+    window.__setM = setM;
+    Object.entries(bt).forEach(([k, b]) => b.addEventListener('click', () => setM(+k)));
+    // The initial state is the thesis setting (nine recognizers).
+    setM(9);
+  })();
+
+  // Check picture: number line from 0 to 0.07.
+  window.__setCheck = n => {
+    const X = p => 60 + p / 0.07 * 640, raw = 2 / Math.pow(2, n), cor = raw * 9, off = cor > 0.07;
+    const a = document.getElementById('craw'), b = document.getElementById('ccor'), al = document.getElementById('crawl'), bl = document.getElementById('ccorl');
+    a.setAttribute('cx', X(raw).toFixed(1)); al.setAttribute('x', X(raw).toFixed(1)); al.textContent = '補正前 ' + (raw < 0.01 ? '約 ' : '') + (raw < 0.01 ? raw.toFixed(3) : raw.toFixed(4));
+    b.setAttribute('cx', off ? 0 : X(cor).toFixed(1)); bl.setAttribute('x', off ? 0 : X(cor).toFixed(1)); bl.textContent = '補正後 ' + fmt(cor);
+    [b, bl].forEach(e => e.setAttribute('style', off ? 'opacity:0' : '')); document.getElementById('coff').setAttribute('style', off ? '' : 'opacity:0');
+  };
+  window.__setCheck(10);
+})();
+</script>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  function prep(root) {
+    root.querySelectorAll(SHAPES).forEach(el => {
+      if (el.closest('marker')) return;
+      const cs = getComputedStyle(el);
+      if (cs.strokeDasharray !== 'none' && !el.classList.contains('dr')) { el.classList.add('fd'); return; }
+      if (cs.stroke !== 'none') { el.setAttribute('pathLength', '1'); el.classList.add('dr'); }
+    });
+  }
+  prep(document.getElementById('sym'));
+  const pics = [...document.querySelectorAll('.card svg')];
+  pics.forEach(svg => {
+    prep(svg);
+    if (reduce) return;
+    [...svg.children].filter(el => !['title', 'defs', 'desc'].includes(el.tagName)).forEach(el => el.classList.add('item', 'pre'));
+  });
+  const STAGGER = 45, built = new WeakSet();
+  function build(svg) {
+    if (built.has(svg) || reduce) return Promise.resolve();
+    built.add(svg);
+    const items = [...svg.querySelectorAll(':scope > .item')];
+    items.forEach((el, i) => {
+      const delay = Math.min(i * STAGGER, 1400);
+      el.style.setProperty('--delay', delay + 'ms');
+      const arrows = el.matches('.ar') ? [el] : [...el.querySelectorAll('.ar')];
+      arrows.forEach(a => { a.classList.add('hl'); setTimeout(() => a.classList.remove('hl'), delay + 800); });
+      el.classList.remove('pre');
+    });
+    return wait(Math.min(items.length * STAGGER, 1400) + 1200);
+  }
+  const ns = 'http://www.w3.org/2000/svg', TAIL = [1, 0.45, 0.25, 0.12], flows = new Map();
+  function flowFor(svg) {
+    if (flows.has(svg)) return flows.get(svg);
+    const dots = fill => TAIL.map((_, j) => { const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('r', String(5.5 - j)); c.setAttribute('class', 'flow'); c.style.fill = fill; c.style.opacity = 0; svg.appendChild(c); return c; });
+    const list = [...svg.querySelectorAll('.ar.a')].map(p => ({ p, len: p.getTotalLength(), out: dots('var(--acc)') }));
+    const f = { list, amp: 0 }; flows.set(svg, f); return f;
+  }
+  function trail(p, len, dots, u, amp) {
+    dots.forEach((c, j) => {
+      const v = u - j * 0.035;
+      if (v <= 0 || v >= 1 || amp < 0.01) { c.style.opacity = 0; return; }
+      const pt = p.getPointAtLength(len * EASE(v));
+      c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2));
+      const edge = Math.min(1, v / 0.22, (1 - v) / 0.22);
+      c.style.opacity = (amp * edge * edge * (3 - 2 * edge) * TAIL[j]).toFixed(3);
+    });
+  }
+  let live = null, raf = 0;
+  const t0 = performance.now();
+  function loop() {
+    const T = 3400, k = ((performance.now() - t0) % T) / T;
+    if (live && ready.has(live)) flowFor(live);
+    let moving = false;
+    flows.forEach((f, svg) => {
+      f.amp += ((svg === live ? 1 : 0) - f.amp) * 0.08;
+      if (f.amp < 0.01 && svg !== live) { if (f.amp > 0) { f.amp = 0; f.list.forEach(x => trail(x.p, x.len, x.out, 0, 0)); } return; }
+      moving = true;
+      f.list.forEach(({ p, len, out }) => trail(p, len, out, k / 0.9, f.amp));
+    });
+    raf = moving || live ? requestAnimationFrame(loop) : 0;
+  }
+  function setLive(svg) { if (svg === live) return; live = svg; if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  const runFlow = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
+
+  const ready = new WeakSet(), ratio = new Map();
+  function pickLive() {
+    let best = null, top = 0.45;
+    ratio.forEach((r, svg) => { if (r > top && !svg.closest('[hidden]')) { best = svg; top = r; } });
+    setLive(best);
+  }
+  const io = new IntersectionObserver(entries => { entries.forEach(e => ratio.set(e.target, e.intersectionRatio)); pickLive(); }, { threshold: [0, 0.3, 0.45, 0.6, 0.8, 1] });
+  pics.forEach(svg => io.observe(svg));
+  const draw = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || built.has(e.target)) return;
+    const svg = e.target; draw.unobserve(svg);
+    wait(performance.now() < 1500 ? 500 : 0).then(() => build(svg)).then(() => { ready.add(svg); runFlow(); });
+  }), { rootMargin: '0px 0px -38% 0px', threshold: 0 });
+  pics.forEach(svg => { if (!svg.closest('[hidden]')) draw.observe(svg); });
+  if (!reduce) {
+    const steps = [...document.querySelectorAll('.step')];
+    const enter = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); enter.observe(st); } });
+  }
+
+  // Step 2: the punctuation toggle changes the picture and the number in place (live value).
+  const pk = document.getElementById('p-keep'), pd = document.getElementById('p-drop');
+  function punct(drop) {
+    pk.setAttribute('aria-pressed', String(!drop)); pd.setAttribute('aria-pressed', String(drop));
+    document.getElementById('punct').style.opacity = drop ? 0 : 1;
+    document.getElementById('res2').textContent = drop ? '編集 0 回 ÷ 正解 6 文字 ＝ CER 0.00' : '編集 1 回 ÷ 正解 6 文字 ＝ CER 0.17';
+  }
+  pk.addEventListener('click', () => punct(false)); pd.addEventListener('click', () => punct(true));
+
+  // The check.
+  const ANSWER = 'b';
+  const VERDICT = '検定に入るのは<b>10 話者</b>の平均です。10 組で取りうる最小の p は約 0.002 で、9 種で補正すると <b>0.018</b> です。';
+  let guess = null;
+  const reveal = document.getElementById('reveal'), hint = document.getElementById('hint');
+  const verdict = document.getElementById('verdict'), card = document.getElementById('check-card');
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('done')) return;
+    guess = b.dataset.guess;
+    choices.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    reveal.disabled = false; hint.hidden = true;
+  }));
+  reveal.addEventListener('click', async () => {
+    const right = guess === ANSWER;
+    choices.forEach(x => {
+      x.classList.add('done'); x.disabled = true;
+      if (x.dataset.guess === ANSWER) x.classList.add('right');
+      else if (x.dataset.guess === guess) x.classList.add('wrong');
+    });
+    verdict.innerHTML = (right ? '<span class="badge ok">正解</span>' : '<span class="badge no">惜しい</span>') + VERDICT;
+    verdict.hidden = false; reveal.hidden = true; card.hidden = false;
+    const svg = card.querySelector('svg');
+    await build(svg); ready.add(svg); pickLive(); runFlow();
+    document.getElementById('assume').hidden = false;
+  });
+  const c10 = document.getElementById('c-10'), c5 = document.getElementById('c-5'), note = document.getElementById('assume-note');
+  function cs(five) {
+    c10.setAttribute('aria-pressed', String(!five)); c5.setAttribute('aria-pressed', String(five));
+    window.__setCheck(five ? 5 : 10);
+    note.innerHTML = five ? '5 話者では、全員が同じ向きでも、取りうる最小の p は <b>0.0625</b> です。補正の前から 0.05 を超えるので、有意にはなれません。' : '10 話者では、取りうる最小の p は約 0.002 です。';
+  }
+  c10.addEventListener('click', () => cs(false)); c5.addEventListener('click', () => cs(true));
+})();
+</script>

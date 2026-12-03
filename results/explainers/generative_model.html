@@ -1,0 +1,554 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>多重解像度 STFT 損失</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+</style>
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>生成モデルは、どうやって<br>喉マイクの音を直すの？</h1>
+  <p class="lead"><b class="se">生成モデル</b>は、喉マイクの音から<b class="air">気導マイクに近い音</b>を作ります。雑音から出発して、20歩で音を作ります。これを4回くり返して合わせた出力が、卒論の<b>生成×4</b>です。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>先に、英語の音で「欠けた所を埋める」練習をしている</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 230" role="img" aria-label="一部を隠した音声のマス目を、24層の Transformer に入れる。モデルは隠れた所を埋めて、元のマス目に戻す">
+        <text x="125" y="38" text-anchor="middle" class="ts">一部を隠した音声</text>
+        <g id="p1"></g>
+        <rect x="93.3" y="66.7" width="63.3" height="66.7" rx="4" class="box"/>
+        <text x="125" y="176" text-anchor="middle" class="t">英語 約6万時間</text>
+        <path d="M226 100 L290 100" class="ar"/>
+        <rect x="296" y="62" width="168" height="76" rx="12" class="blk"/>
+        <text x="380" y="94" text-anchor="middle" class="tw">生成モデル</text>
+        <text x="380" y="118" text-anchor="middle" class="tw" style="font-weight:500;font-size:13px">24層の Transformer</text>
+        <text x="380" y="164" text-anchor="middle" class="ts">パラメータ 4.3億</text>
+        <path d="M470 100 L534 100" class="ar a"/>
+        <text x="635" y="38" text-anchor="middle" class="ts">欠けた所を埋めた音声</text>
+        <g id="p2"></g>
+        <text x="635" y="176" text-anchor="middle" class="t">隠した所を復元する</text>
+      </svg>
+    </div>
+    <p class="cap">モデルは、音のマス目（STFT）の一部を隠して、<b>隠れた所を当てる</b>練習を積んでいます。ここまでは、喉マイクとは関係がありません。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>次に、喉マイクと気導マイクの「対」で習わせる</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 270" role="img" aria-label="喉マイクの音を条件としてモデルに入れ、出力を同じ発話の気導マイクの音に近づける。ASR の損失は使わない">
+        <text x="95" y="56" text-anchor="middle" class="t">喉マイクの音（条件）</text>
+        <g id="q1"></g>
+        <path d="M166 110 L199 110" class="ar"/>
+        <rect x="205" y="80" width="130" height="60" rx="12" class="blk"/>
+        <text x="270" y="116" text-anchor="middle" class="tw">生成モデル</text>
+        <path d="M341 110 L374 110" class="ar a"/>
+        <text x="445" y="56" text-anchor="middle" class="t" style="fill:var(--acc)">モデルの出力</text>
+        <g id="q2"></g>
+        <path d="M516 110 L594 110" class="ar"/>
+        <text x="555" y="96" text-anchor="middle" class="t">近づける</text>
+        <text x="665" y="56" text-anchor="middle" class="t" style="fill:var(--och-t)">気導マイクの音（目標）</text>
+        <g id="q3"></g>
+        <text x="380" y="206" text-anchor="middle" class="tb">ASR の損失は使わない</text>
+        <text x="380" y="234" text-anchor="middle" class="ts">同じ発話の対データで、出力と目標の差を小さくする</text>
+      </svg>
+    </div>
+    <p class="cap">この追加の学習を<b>適応</b>と呼びます。適応では、認識の点数は使わず、出力が気導マイクの音に近いかだけを見ます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>雑音から出発して、20歩で音にたどり着く</h2>
+    <div class="toggle" role="group" aria-label="歩数">
+      <button type="button" id="n-20" aria-pressed="true">20ステップ（本稿）</button>
+      <button type="button" id="n-5" aria-pressed="false">5ステップ</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 320" role="img" aria-label="雑音の点から出発して、1歩ごとに向きを決めて進み、気導マイクに近い音の点にたどり着く。歩数を減らすと折れ線が粗くなる">
+        <g id="cloud"></g>
+        <circle cx="660" cy="165" r="15" class="och"/>
+        <circle cx="660" cy="165" r="26" class="box" style="stroke:var(--och)"/>
+        <text x="100" y="236" text-anchor="middle" class="t">標準正規分布の雑音</text>
+        <text x="660" y="236" text-anchor="middle" class="t" style="fill:var(--och-t)">気導マイクに近い音</text>
+        <text x="380" y="56" text-anchor="middle" class="ts">1歩ごとに、向きを計算して少し進む</text>
+        <g id="walk"></g>
+        <text id="read-n" x="30" y="300" class="tm">20ステップ：細かく刻んで進む。</text>
+      </svg>
+    </div>
+    <p class="cap">これが<b>flow matching</b>です。向きの計算は常微分方程式で、本稿は<b>Euler 法</b>の20ステップで解いています。ボタンで歩数を変えると、道のりの刻み方が変わります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>雑音を変えて4回作り、振幅を平均する</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="出発の雑音を変えて 4 つのサンプルを作る。4 つの振幅を平均し、位相は 1 つ目のものを使って、生成×4 の出力を作る">
+        <text x="30" y="72" class="t">サンプル 1</text>
+        <text x="30" y="140" class="t">サンプル 2</text>
+        <text x="30" y="208" class="t">サンプル 3</text>
+        <text x="30" y="276" class="t">サンプル 4</text>
+        <g id="r1"></g><g id="r2"></g><g id="r3"></g><g id="r4"></g>
+        <path d="M262 66 L282 66 L282 270 L262 270" class="sl" style="stroke-width:2"/>
+        <path d="M262 134 L282 134" class="sl" style="stroke-width:2"/>
+        <path d="M262 202 L282 202" class="sl" style="stroke-width:2"/>
+        <path d="M282 168 L346 168" class="ar"/>
+        <rect x="352" y="132" width="118" height="72" rx="12" class="lavf"/>
+        <text x="411" y="164" text-anchor="middle" class="t">振幅を</text>
+        <text x="411" y="186" text-anchor="middle" class="t">平均する</text>
+        <path d="M200 40 L200 16 L645 16 L645 128" class="ar"/>
+        <text x="420" y="36" text-anchor="middle" class="ts">位相は、1つ目のサンプルのものを使う</text>
+        <path d="M476 168 L556 168" class="ar a"/>
+        <rect x="562" y="132" width="168" height="72" rx="12" class="blk"/>
+        <text x="646" y="164" text-anchor="middle" class="tw">生成×4</text>
+        <text x="646" y="188" text-anchor="middle" class="tw" style="font-weight:500;font-size:13px">N = 4</text>
+        <text x="646" y="236" text-anchor="middle" class="ts">振幅は4つの平均</text>
+        <text x="646" y="256" text-anchor="middle" class="ts">位相は1つ目</text>
+      </svg>
+    </div>
+    <p class="cap">出発の雑音が違うと、結果が少し変わります。だから4つの<b>STFT 振幅</b>を平均して、ばらつきをならします。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>重い処理なので、歩とサンプルを減らすと時間が減る</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 310" role="img" aria-label="同じ 100 発話の生成にかかる時間。20 ステップ 4 サンプルは 405 秒、5 ステップ 4 サンプルは 115 秒、5 ステップ 1 サンプルは 41 秒">
+        <text x="30" y="30" class="t">20ステップ × 4サンプル（本稿）</text>
+        <rect x="30" y="40" width="560" height="32" rx="6" class="acc"/>
+        <text x="602" y="63" class="t">405 秒</text>
+        <text x="30" y="110" class="t">5ステップ × 4サンプル</text>
+        <rect x="30" y="120" width="159" height="32" rx="6" class="acc"/>
+        <text x="201" y="143" class="t">115 秒</text>
+        <text x="30" y="190" class="t">5ステップ × 1サンプル</text>
+        <rect x="30" y="200" width="57" height="32" rx="6" class="acc"/>
+        <text x="99" y="223" class="t">41 秒</text>
+        <text x="30" y="270" class="ts">同じ 100 発話の生成にかかった時間（モデルの読み込みを含む一括の時間）</text>
+        <text x="30" y="292" class="ts">5×1 では、1発話あたり約4.1秒から約0.41秒へ、約1/10になった</text>
+      </svg>
+    </div>
+    <p class="cap">時間は約1/10まで減りました。ただし、減らすと <b>XLSR と Zipformer の CER は悪化</b>しました。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s6" id="check">
+    <h2 id="s6"><span class="n">?</span>先に予想してみる</h2>
+    <div class="card quiz">
+      <p class="quiz-q">事前学習なしで、同じ2万回の更新だけ、乱数の初期値からこのモデルを学習します。Whisper-small の CER は、処理なし（0.447）と比べてどうなるでしょう？</p>
+      <div class="choices" role="radiogroup" aria-label="あなたの予想">
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="better"><span class="mark" aria-hidden="true"></span><span><span class="key">A</span>処理なしより下がる（よくなる）</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="worse"><span class="mark" aria-hidden="true"></span><span><span class="key">B</span>処理なしより上がる（悪くなる）</span></button>
+      </div>
+      <div class="quiz-foot">
+        <button type="button" class="btn" id="reveal" disabled>答えを確かめる</button>
+        <span class="hint" id="hint">先に答えを選んでください。</span>
+      </div>
+      <p class="verdict" id="verdict" hidden aria-live="polite"></p>
+      <div class="pic scroll" id="check-card" hidden>
+        <svg viewBox="0 0 760 230" role="img" aria-label="Whisper-small の CER。処理なしは 0.447。選んだ条件の棒を、処理なしの線と比べる">
+          <text x="30" y="63" class="t">処理なし</text>
+          <rect x="170" y="40" width="340" height="34" rx="6" class="ink"/>
+          <text x="518" y="63" class="tm">0.447</text>
+          <text id="bar-name" x="30" y="133" class="t" style="fill:var(--acc)">乱数初期値</text>
+          <rect id="bar-w" x="170" y="110" width="419" height="34" rx="6" class="acc"/>
+          <text id="bar-v" x="597" y="133" class="tm">0.551</text>
+          <path d="M510 24 L510 168" class="ln" style="stroke-dasharray:6 6"/>
+          <text x="30" y="205" class="ts">Whisper-small、1回の生成（N = 1）。点線は処理なしの位置。</text>
+        </svg>
+      </div>
+      <div class="assume" id="assume" hidden>
+        <p class="quiz-q small">条件を1つ変えます。生成モデルの出どころを変えると、CER はどうなるでしょう？</p>
+        <div class="toggle" role="group" aria-label="生成モデルの出どころ">
+          <button type="button" id="m-pre" aria-pressed="false">事前学習から適応</button>
+          <button type="button" id="m-rand" aria-pressed="true">乱数初期値</button>
+          <button type="button" id="m-other" aria-pressed="false">別の喉マイクで適応</button>
+        </div>
+        <p class="verdict" id="assume-note">乱数初期値から学習すると、CER は 0.551 です。処理なしより高くなります。</p>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i style="background:var(--acc)"></i>生成モデル</dt><dd>雑音から出発して、喉マイクの音を条件に、気導マイクに近い音を作るモデル。24層の Transformer で、パラメータは 4.3億。</dd></div>
+      <div><dt><i></i>事前学習</dt><dd>先に、英語約6万時間の音で、マスクした区間を復元する課題を解いて作った重み。</dd></div>
+      <div><dt><i></i>対データ</dt><dd>喉マイクと気導マイクで同時に録った音声の組。</dd></div>
+      <div><dt><i></i>適応</dt><dd>対データで、事前学習済みのモデルを追加で学習すること。喉マイクの音を条件、気導マイクの音を目標にする。ASR の損失は使わない。</dd></div>
+      <div><dt><i style="background:var(--och)"></i>気導マイクの音</dt><dd>同じ発話を、口の前のマイクで録った音。適応の目標になる。</dd></div>
+      <div><dt><i></i>flow matching</dt><dd>雑音の点から音の点までの動きを、向きの計算で表す生成の方法。推論では常微分方程式を解く。</dd></div>
+      <div><dt><i></i>Euler 法</dt><dd>常微分方程式を、小さな歩で少しずつ進めて解く方法。本稿は20ステップ。</dd></div>
+      <div><dt><i></i>STFT 振幅と位相</dt><dd>STFT のマス目の、強さの部分が振幅。波のずれの部分が位相。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>生成×4</dt><dd>N = 4 個のサンプルの STFT 振幅を平均し、位相に1つ目のサンプルのものを使った出力。</dd></div>
+      <div><dt><i></i>乱数初期値</dt><dd>事前学習の重みを使わず、乱数の重みから学習を始めること。</dd></div>
+      <div><dt><i></i>処理なし</dt><dd>喉マイクの音を、前処理せずにそのまま認識すること。Whisper-small の CER は 0.447。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">内容は卒論（長い版）<code>results/paper_asj7/main.tex</code> の 2.1 節「生成モデルによる復元」、3 節の表 1、4.1 節、4.6 節「計算量」（表のステップ数とサンプル数）、考察と限界から。0.180 は短い版 <code>results/paper_asj7_short/main.tex</code> の 4.1 節から。手順 1 と 2 のマス目、手順 3 の雑音と道のり、手順 4 のサンプルのマス目は、説明用の模式図です。手順 3 の折れ線は、向きの計算を単純にした例で、実際の値ではありません。</p>
+</div>
+</main>
+
+<script>
+// Picture data: drawn before the engine runs, so the engine animates these shapes too.
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  // Schematic spectrogram-like pattern (not real data).
+  const pat = (c, r) => clamp01(Math.exp(-((r - 1 - (c % 3) * 0.6) ** 2) / 1.6) * (0.5 + 0.5 * Math.sin(c * 0.9 + 1)));
+  const hash = (a, b, k) => { const s = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return s - Math.floor(s); };
+
+  // cls(c, r) returns the class of a cell or null to leave it empty; f gives its strength.
+  function grid(gid, x, y, w, h, cols, rows, cls, f) {
+    const g = document.getElementById(gid), cw = w / cols, ch = h / rows;
+    el('rect', { x, y, width: w, height: h, rx: 4, class: 's', style: 'stroke-width:1.5' }, g);
+    for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) {
+      const k = cls(c, r); if (!k) continue;
+      el('rect', { x: (x + c * cw + 1).toFixed(1), y: (y + h - (r + 1) * ch + 1).toFixed(1), width: (cw - 2).toFixed(1), height: (ch - 2).toFixed(1), rx: 1.5, class: k, opacity: (0.1 + 0.85 * f(c, r)).toFixed(2) }, g);
+    }
+  }
+
+  // Step 1: a masked grid (hole at columns 4-7, rows 1-4) and the restored grid.
+  const hole = (c, r) => c >= 4 && c <= 7 && r >= 1 && r <= 4;
+  grid('p1', 30, 50, 190, 100, 12, 6, (c, r) => hole(c, r) ? null : 'ink', pat);
+  grid('p2', 540, 50, 190, 100, 12, 6, (c, r) => hole(c, r) ? 'acc' : 'ink', pat);
+
+  // Step 2: throat grid (weak upper rows), model output (close to the target), air-mic target.
+  grid('q1', 30, 70, 130, 80, 8, 5, () => 'ink', (c, r) => pat(c, r) * (r >= 3 ? 0.25 : 0.9));
+  grid('q2', 380, 70, 130, 80, 8, 5, () => 'acc', (c, r) => clamp01(pat(c, r) * 0.95 + 0.1 * (hash(c, r, 1) - 0.5)));
+  grid('q3', 600, 70, 130, 80, 8, 5, () => 'och', pat);
+
+  // Step 3: noise cloud, and the Euler path with a moving head.
+  const cloud = document.getElementById('cloud');
+  for (let i = 0; i < 34; i++) {
+    const a = hash(i, 1, 2) * Math.PI * 2, rr = 40 * Math.sqrt(hash(i, 2, 3));
+    el('circle', { cx: (100 + rr * Math.cos(a)).toFixed(1), cy: (165 + rr * Math.sin(a)).toFixed(1), r: 3, class: 'ink', opacity: 0.45 }, cloud);
+  }
+  const S0 = { x: 100, y: 165 }, T = { x: 660, y: 165 }, C = 120;
+  function euler(n) { // a schematic field with a bend, so coarse steps visibly differ
+    const pts = [[S0.x, S0.y]]; let x = S0.x, y = S0.y;
+    for (let k = 0; k < n; k++) {
+      const t = k / n, dt = 1 / n;
+      x += dt * (T.x - x) / (1 - t);
+      y += dt * ((T.y - y) / (1 - t) + C * Math.sin(2 * Math.PI * t));
+      pts.push([x, y]);
+    }
+    return pts;
+  }
+  const walk = document.getElementById('walk');
+  const line = el('path', { class: 'sl', style: 'stroke:var(--acc)' }, walk);
+  const nodes = []; for (let k = 0; k <= 20; k++) nodes.push(el('circle', { r: 4.5, class: 'acc', cx: 0, cy: 0, style: 'opacity:0' }, walk));
+  const head = el('circle', { r: 8, class: 'acc', cx: S0.x, cy: S0.y }, walk);
+  let cur = 20, run = 0;
+  function render(n, p) {
+    const pts = euler(n), i = Math.min(n, Math.floor(p)), f = p - i;
+    let d = 'M' + pts[0][0] + ' ' + pts[0][1];
+    for (let k = 1; k <= i; k++) d += ' L' + pts[k][0].toFixed(1) + ' ' + pts[k][1].toFixed(1);
+    let hx = pts[i][0], hy = pts[i][1];
+    if (i < n) { hx += (pts[i + 1][0] - hx) * f; hy += (pts[i + 1][1] - hy) * f; d += ' L' + hx.toFixed(1) + ' ' + hy.toFixed(1); }
+    line.setAttribute('d', d);
+    nodes.forEach((c, k) => {
+      c.setAttribute('cx', k <= n ? pts[k][0].toFixed(1) : 0); c.setAttribute('cy', k <= n ? pts[k][1].toFixed(1) : 0);
+      c.style.opacity = k >= 1 && k <= i ? 1 : 0;
+    });
+    head.setAttribute('cx', hx.toFixed(1)); head.setAttribute('cy', hy.toFixed(1));
+  }
+  render(20, 20);
+  window.__walk = n => {
+    cur = n; const id = ++run, dur = 1800 + n * 40, t0 = performance.now();
+    if (reduce) { render(n, n); return; }
+    const tick = now => { if (id !== run) return; const k = Math.min(1, (now - t0) / dur); render(n, n * k); if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  };
+
+  // Step 4: four sample grids (magnitude), close to each other but not equal.
+  [['r1', 40], ['r2', 108], ['r3', 176], ['r4', 244]].forEach(([id, y], k) =>
+    grid(id, 140, y, 120, 52, 8, 4, () => 'ink', (c, r) => clamp01(pat(c, r) + 0.28 * (hash(c, r, k + 5) - 0.5))));
+})();
+</script>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  function tween(from, to, ms, frame) {
+    if (reduce) { frame(to); return Promise.resolve(); }
+    return new Promise(done => { const t0 = performance.now();
+      const tick = now => { const k = Math.min(1, (now - t0) / ms); frame(from.map((f, i) => f + (to[i] - f) * EASE(k))); k < 1 ? requestAnimationFrame(tick) : done(); };
+      requestAnimationFrame(tick); });
+  }
+  function prep(root) {
+    root.querySelectorAll(SHAPES).forEach(el => {
+      if (el.closest('marker')) return;
+      const cs = getComputedStyle(el);
+      if (cs.strokeDasharray !== 'none' && !el.classList.contains('dr')) { el.classList.add('fd'); return; }
+      if (cs.stroke !== 'none') { el.setAttribute('pathLength', '1'); el.classList.add('dr'); }
+    });
+  }
+  prep(document.getElementById('sym'));
+  const pics = [...document.querySelectorAll('.card svg')];
+  pics.forEach(svg => {
+    prep(svg);
+    if (reduce) return;
+    [...svg.children].filter(el => !['title', 'defs', 'desc'].includes(el.tagName)).forEach(el => el.classList.add('item', 'pre'));
+  });
+  const STAGGER = 45, built = new WeakSet();
+  function build(svg) {
+    if (built.has(svg) || reduce) return Promise.resolve();
+    built.add(svg);
+    const items = [...svg.querySelectorAll(':scope > .item')];
+    items.forEach((el, i) => {
+      const delay = i * STAGGER;
+      el.style.setProperty('--delay', delay + 'ms');
+      const arrows = el.matches('.ar') ? [el] : [...el.querySelectorAll('.ar')];
+      arrows.forEach(a => { a.classList.add('hl'); setTimeout(() => a.classList.remove('hl'), delay + 800); });
+      el.classList.remove('pre');
+    });
+    return wait(items.length * STAGGER + 1200);
+  }
+  const ns = 'http://www.w3.org/2000/svg', TAIL = [1, 0.45, 0.25, 0.12], flows = new Map();
+  function flowFor(svg) {
+    if (flows.has(svg)) return flows.get(svg);
+    const dots = fill => TAIL.map((_, j) => { const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('r', String(5.5 - j)); c.setAttribute('class', 'flow'); c.style.fill = fill; c.style.opacity = 0; svg.appendChild(c); return c; });
+    const list = [...svg.querySelectorAll('.ar.a')].map(p => ({ p, len: p.getTotalLength(), out: dots('var(--acc)') }));
+    const f = { list, amp: 0 }; flows.set(svg, f); return f;
+  }
+  function trail(p, len, dots, u, amp) {
+    dots.forEach((c, j) => {
+      const v = u - j * 0.035;
+      if (v <= 0 || v >= 1 || amp < 0.01) { c.style.opacity = 0; return; }
+      const pt = p.getPointAtLength(len * EASE(v));
+      c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2));
+      const edge = Math.min(1, v / 0.22, (1 - v) / 0.22);
+      c.style.opacity = (amp * edge * edge * (3 - 2 * edge) * TAIL[j]).toFixed(3);
+    });
+  }
+  let live = null, raf = 0;
+  const t0 = performance.now();
+  function loop() {
+    const T = 3400, k = ((performance.now() - t0) % T) / T;
+    if (live && ready.has(live)) flowFor(live);
+    let moving = false;
+    flows.forEach((f, svg) => {
+      f.amp += ((svg === live ? 1 : 0) - f.amp) * 0.08;
+      if (f.amp < 0.01 && svg !== live) { if (f.amp > 0) { f.amp = 0; f.list.forEach(x => trail(x.p, x.len, x.out, 0, 0)); } return; }
+      moving = true;
+      f.list.forEach(({ p, len, out }) => trail(p, len, out, k / 0.9, f.amp));
+    });
+    raf = moving || live ? requestAnimationFrame(loop) : 0;
+  }
+  function setLive(svg) { if (svg === live) return; live = svg; if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  const runFlow = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
+
+  const SCRIPTS = {};
+
+  const ready = new WeakSet(), ratio = new Map();
+  function pickLive() {
+    let best = null, top = 0.45;
+    ratio.forEach((r, svg) => { if (r > top && !svg.closest('[hidden]')) { best = svg; top = r; } });
+    setLive(best);
+  }
+  const io = new IntersectionObserver(entries => { entries.forEach(e => ratio.set(e.target, e.intersectionRatio)); pickLive(); }, { threshold: [0, 0.3, 0.45, 0.6, 0.8, 1] });
+  pics.forEach(svg => io.observe(svg));
+  const draw = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || built.has(e.target)) return;
+    const svg = e.target; draw.unobserve(svg);
+    wait(performance.now() < 1500 ? 500 : 0).then(() => build(svg)).then(async () => {
+      const s = SCRIPTS[svg.dataset.script]; if (s) await s(svg);
+      ready.add(svg); runFlow();
+    });
+  }), { rootMargin: '0px 0px -38% 0px', threshold: 0 });
+  pics.forEach(svg => { if (!svg.closest('[hidden]')) draw.observe(svg); });
+  if (!reduce) {
+    const steps = [...document.querySelectorAll('.step')];
+    const enter = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); enter.observe(st); } });
+  }
+
+  // Step 3: the step-count toggle re-runs the walk in place (live value).
+  const READN = { 20: '20ステップ：細かく刻んで進む。', 5: '5ステップ：粗く刻んで進む。' };
+  const bn = { 20: document.getElementById('n-20'), 5: document.getElementById('n-5') };
+  Object.entries(bn).forEach(([n, b]) => b.addEventListener('click', () => {
+    Object.values(bn).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    window.__walk(+n); document.getElementById('read-n').textContent = READN[n];
+  }));
+
+  // The check.
+  const ANSWER = 'worse';
+  const VERDICT = '乱数の初期値から学習すると、CER は<b>0.551</b>で、処理なしの 0.447 より高くなります。ただし、事前学習済みのモデルを適応せずに使う条件は、測っていません。';
+  let guess = null;
+  const reveal = document.getElementById('reveal'), hint = document.getElementById('hint');
+  const verdict = document.getElementById('verdict'), card = document.getElementById('check-card');
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('done')) return;
+    guess = b.dataset.guess;
+    choices.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    reveal.disabled = false; hint.hidden = true;
+  }));
+  reveal.addEventListener('click', async () => {
+    const right = guess === ANSWER;
+    choices.forEach(x => {
+      x.classList.add('done'); x.disabled = true;
+      if (x.dataset.guess === ANSWER) x.classList.add('right');
+      else if (x.dataset.guess === guess) x.classList.add('wrong');
+    });
+    verdict.innerHTML = (right ? '<span class="badge ok">正解</span>' : '<span class="badge no">惜しい</span>') + VERDICT;
+    verdict.hidden = false; reveal.hidden = true; card.hidden = false;
+    const svg = card.querySelector('svg');
+    await build(svg); ready.add(svg); pickLive(); runFlow();
+    document.getElementById('assume').hidden = false;
+  });
+
+  // The assumption toggle moves the bar in place. Scale: 760 px per 1.0 CER.
+  const MODEL = {
+    pre:   { name: '事前学習から適応', v: 0.180, note: '事前学習済みの重みから適応すると、CER は 0.180 です。処理なしの 0.447 より大きく下がります。' },
+    rand:  { name: '乱数初期値', v: 0.551, note: '乱数初期値から学習すると、CER は 0.551 です。処理なしより高くなります。約10時間の対データでは、この規模のモデルを学習しきれなかった可能性があります。' },
+    other: { name: '別の喉マイクで適応', v: 0.628, note: 'VibraVox の喉マイクで適応したモデルを、そのまま TAPS に使うと、CER は 0.628 です。処理なしより高くなります。' },
+  };
+  const mb = { pre: document.getElementById('m-pre'), rand: document.getElementById('m-rand'), other: document.getElementById('m-other') };
+  const barW = document.getElementById('bar-w'), barV = document.getElementById('bar-v'), barN = document.getElementById('bar-name');
+  let shown = 0.551, anim = 0;
+  function setBar(v) { const w = v * 760; barW.setAttribute('width', w.toFixed(1)); barV.setAttribute('x', (178 + w).toFixed(1)); barV.textContent = v.toFixed(3); }
+  Object.entries(mb).forEach(([k, b]) => b.addEventListener('click', async () => {
+    Object.values(mb).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const m = MODEL[k], id = ++anim;
+    barN.textContent = m.name;
+    document.getElementById('assume-note').textContent = m.note;
+    const from = shown; shown = m.v;
+    await tween([from], [m.v], 700, ([v]) => { if (id === anim) setBar(v); });
+    if (id === anim) setBar(m.v);
+  }));
+
+})();
+</script>
