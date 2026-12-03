@@ -1,0 +1,457 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CE 損失で SE を学習する</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target (Lr), dark teal = Whisper and Lc, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+a { color: var(--acc); font-weight: 700; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+/* Live bars: they scale in place (steps 4 and 5). */
+.bar { transition: transform .5s cubic-bezier(.65,0,.35,1); transform-box: fill-box; }
+.bh { transform-origin: 0 50%; } .bv { transform-origin: 50% 100%; }
+.fade { transition: opacity .4s ease; }
+.live-t { transition: transform .5s cubic-bezier(.65,0,.35,1); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .bar, .fade { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>CE 損失は<br>SE をどう育てるの？</h1>
+  <p class="lead"><b class="se">SE の出力</b>を Whisper に読ませて、<b>読み間違えた分</b>を損失にします。Whisper の重みは動かさず、<b>SE だけ</b>を直します。これが、卒論の式(1)の後半です。前半の <b class="air">Lr</b> は<a href="mrstft_loss.html">前のページ</a>にあります。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>SE への採点は、2つある</h2>
+    <div class="card scroll">
+      <svg viewBox="0 45 760 185" role="img" aria-label="喉マイクの音を SE に通す。SE の出力を、気導マイクに似ているかを測る Lr と、Whisper が読めるかを測る Lc の2つで採点し、足して損失 L にする">
+        <text x="70" y="94" text-anchor="middle" class="t">喉マイクの音</text>
+        <path id="w1" class="sl" style="stroke-width:2"/>
+        <path d="M126 135 L176 135" class="ar"/>
+        <rect x="182" y="105" width="100" height="60" rx="12" class="acc"/>
+        <text x="232" y="141" text-anchor="middle" class="tb" style="fill:var(--on-status)">SE</text>
+        <path d="M288 125 L352 86" class="ar a"/>
+        <path d="M288 145 L352 184" class="ar a"/>
+        <rect x="358" y="55" width="210" height="62" rx="12" class="och"/>
+        <text x="463" y="82" text-anchor="middle" class="t" style="fill:#1a1300">Lr　再構成損失</text>
+        <text x="463" y="104" text-anchor="middle" class="ts" style="fill:#1a1300">気導マイクの音に似ているか</text>
+        <rect x="358" y="153" width="210" height="62" rx="12" class="blk"/>
+        <text x="463" y="180" text-anchor="middle" class="tw">Lc　CE 損失</text>
+        <text x="463" y="202" text-anchor="middle" class="tw" style="font-weight:500;font-size:13px">Whisper が読めるか</text>
+        <path d="M574 86 L632 126" class="ar a"/>
+        <path d="M574 184 L632 144" class="ar a"/>
+        <rect x="638" y="105" width="112" height="60" rx="12" class="s" style="stroke-width:2"/>
+        <text x="694" y="131" text-anchor="middle" class="t">合計の損失 L</text>
+        <text x="694" y="151" text-anchor="middle" class="ts">Lr ＋ λ × Lc</text>
+      </svg>
+    </div>
+    <p class="cap"><b>Lr</b> は「気導マイクの音に似ているか」を、<b>Lc</b> は「Whisper が読めるか」を測ります。SE は、2つを足した L が小さくなる向きに直ります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>Lc は、Whisper に読ませて測る</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 335" role="img" aria-label="SE の出力を対数メルにして Whisper-small のエンコーダに入れる。デコーダには正解テキストを与える。各トークンの交差エントロピーを求めて、まとめたものが Lc になる">
+        <text x="58" y="112" text-anchor="middle" class="t" style="fill:var(--acc)">SE の出力</text>
+        <path id="w2" class="sl" style="stroke:var(--acc);stroke-width:2"/>
+        <path d="M106 150 L140 150" class="ar a"/>
+        <rect x="146" y="120" width="104" height="60" rx="10" class="s"/>
+        <text x="198" y="146" text-anchor="middle" class="t">対数メル</text>
+        <text x="198" y="166" text-anchor="middle" class="ts">微分可能</text>
+        <path d="M256 150 L294 150" class="ar a"/>
+        <rect x="300" y="66" width="260" height="190" rx="14" class="s"/>
+        <text x="430" y="94" text-anchor="middle" class="tb">Whisper-small</text>
+        <rect x="316" y="118" width="90" height="62" rx="10" class="s" style="fill:var(--accent);stroke-width:2"/>
+        <text x="361" y="154" text-anchor="middle" class="t">エンコーダ</text>
+        <path d="M410 150 L444 150" class="ar a"/>
+        <rect x="450" y="118" width="96" height="62" rx="10" class="s" style="fill:var(--accent);stroke-width:2"/>
+        <text x="498" y="154" text-anchor="middle" class="t">デコーダ</text>
+        <path d="M498 282 L498 186" class="ar"/>
+        <text x="490" y="232" text-anchor="end" class="ts">正解を与える</text>
+        <rect x="418" y="285" width="160" height="40" rx="10" class="s" style="stroke-width:2"/>
+        <text x="498" y="310" text-anchor="middle" class="t">正解テキスト y</text>
+        <path d="M566 150 L600 150" class="ar a"/>
+        <text x="680" y="100" text-anchor="middle" class="ts">交差エントロピー（例）</text>
+        <line x1="610" y1="230" x2="748" y2="230" class="ln"/>
+        <rect x="616" y="168" width="26" height="62" rx="3" class="blk"/>
+        <rect x="650" y="206" width="26" height="24" rx="3" class="blk"/>
+        <rect x="684" y="138" width="26" height="92" rx="3" class="blk"/>
+        <rect x="718" y="190" width="26" height="40" rx="3" class="blk"/>
+        <text x="629" y="250" text-anchor="middle" class="tm">1</text>
+        <text x="663" y="250" text-anchor="middle" class="tm">2</text>
+        <text x="697" y="250" text-anchor="middle" class="tm">3</text>
+        <text x="731" y="250" text-anchor="middle" class="tm">4</text>
+        <text x="680" y="272" text-anchor="middle" class="ts">正解のトークン</text>
+        <text x="680" y="308" text-anchor="middle" class="tb">まとめて Lc</text>
+      </svg>
+    </div>
+    <p class="cap">SE の出力を<b>対数メル</b>にして、Whisper-small に入れます。デコーダには<b>正解テキスト</b>を与え、各トークンの交差エントロピーを求めます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>勾配は Whisper を通って SE に戻る</h2>
+    <div class="card scroll">
+      <svg viewBox="0 80 760 240" role="img" aria-label="SE、対数メル、Whisper-small、Lc の順に音が進み、Lc から SE へ勾配が逆向きに戻る。Whisper-small には鍵が付き、重みは動かない。更新されるのは SE の重みだけ">
+        <rect x="20" y="110" width="100" height="70" rx="12" class="acc"/>
+        <text x="70" y="152" text-anchor="middle" class="tb" style="fill:var(--on-status)">SE</text>
+        <path d="M124 130 L162 130" class="ar"/>
+        <path d="M162 160 L124 160" class="ar a"/>
+        <rect x="166" y="110" width="100" height="70" rx="12" class="s"/>
+        <text x="216" y="152" text-anchor="middle" class="t">対数メル</text>
+        <path d="M270 130 L316 130" class="ar"/>
+        <path d="M316 160 L270 160" class="ar a"/>
+        <rect x="320" y="90" width="200" height="110" rx="14" class="s"/>
+        <text x="420" y="116" text-anchor="middle" class="tb">Whisper-small</text>
+        <rect x="408" y="152" width="24" height="20" rx="3" class="blk"/>
+        <path d="M413 152 L413 144 A7 7 0 0 1 427 144 L427 152" class="sl"/>
+        <path d="M524 130 L596 130" class="ar"/>
+        <path d="M596 160 L524 160" class="ar a"/>
+        <rect x="600" y="110" width="140" height="70" rx="12" class="blk"/>
+        <text x="670" y="142" text-anchor="middle" class="tw">Lc</text>
+        <text x="670" y="164" text-anchor="middle" class="tw" style="font-weight:500;font-size:13px">CE 損失</text>
+        <text x="70" y="232" text-anchor="middle" class="t" style="fill:var(--acc)">毎回更新される</text>
+        <text x="216" y="232" text-anchor="middle" class="t">勾配が通る</text>
+        <text x="420" y="232" text-anchor="middle" class="t">重みは固定</text>
+        <path d="M40 292 L84 292" class="ar"/>
+        <text x="94" y="297" class="ts">音が進む向き</text>
+        <path d="M300 292 L256 292" class="ar" style="stroke:var(--acc);marker-end:url(#aha)"/>
+        <text x="310" y="297" class="ts">勾配が戻る向き</text>
+      </svg>
+    </div>
+    <p class="cap">Lc の<b>勾配</b>は、重みを固定した Whisper-small を通って SE に戻ります。更新されるのは SE の重みだけです。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>λ が、2つの採点の釣り合いを決める</h2>
+    <div class="toggle" role="group" aria-label="λ の値" id="tg4">
+      <button type="button" data-l="0" aria-pressed="false">λ ＝ 0</button>
+      <button type="button" data-l="0.1" aria-pressed="false">0.1</button>
+      <button type="button" data-l="0.5" aria-pressed="false">0.5</button>
+      <button type="button" data-l="1" aria-pressed="false">1</button>
+      <button type="button" data-l="2" aria-pressed="false">2</button>
+      <button type="button" data-l="5" aria-pressed="false">5</button>
+      <button type="button" data-l="10" aria-pressed="true">10</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 40 760 250" role="img" aria-label="損失 L に足すときの係数の大きさ。Lr の係数はいつも 1。Lc の係数は λ で、選んだ値によって棒の長さが変わる">
+        <text x="186" y="86" text-anchor="end" class="t" style="fill:var(--och-t)">Lr の係数</text>
+        <text x="186" y="156" text-anchor="end" class="t">Lc の係数 λ</text>
+        <g id="g4">
+          <rect id="b-lr" x="200" y="62" width="440" height="40" rx="6" class="och bar bh" style="transform:scaleX(0.1)"/>
+          <text id="v-lr" x="252" y="88" class="t">1</text>
+          <rect id="b-lc" x="200" y="132" width="440" height="40" rx="6" class="blk bar bh" style="transform:scaleX(1)"/>
+          <text id="v-lc" x="648" y="158" class="t">10</text>
+        </g>
+        <line x1="200" y1="196" x2="640" y2="196" class="ln"/>
+        <text x="200" y="218" text-anchor="middle" class="tm">0</text>
+        <text x="640" y="218" text-anchor="middle" class="tm">10</text>
+        <text x="420" y="218" text-anchor="middle" class="ts">係数の大きさ</text>
+        <text id="read4" x="40" y="268" class="t">λ ＝ 10：dev の CER が最小。本研究が採用した値。</text>
+      </svg>
+    </div>
+    <p class="cap">ボタンで λ を変えてください。棒は、Lr の係数 1 に対する Lc の係数を表します。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>Whisper 系には効くが、系統の異なる認識器では悪化する</h2>
+    <div class="toggle" role="group" aria-label="認識器の系統" id="tg5">
+      <button type="button" data-v="w" aria-pressed="true">Whisper 系</button>
+      <button type="button" data-v="o" aria-pressed="false">系統の異なる認識器</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 340" role="img" aria-label="TAPS SE と CE-SE を、認識器ごとの CER で比べた棒グラフ。Whisper 系では CE-SE が低く、XLSR と Zipformer では CE-SE が高い">
+        <rect x="40" y="18" width="14" height="14" rx="3" class="ink" style="opacity:.55"/>
+        <text x="62" y="30" class="ts">TAPS SE</text>
+        <rect x="150" y="18" width="14" height="14" rx="3" class="acc"/>
+        <text x="172" y="30" class="ts">CE-SE（Whisper-small の損失で学習）</text>
+        <g id="g5"></g>
+        <line x1="50" y1="250" x2="750" y2="250" class="ln"/>
+        <text id="r5a" x="40" y="304" class="t">　</text>
+        <text id="r5b" x="40" y="326" class="ts">　</text>
+      </svg>
+    </div>
+    <p class="cap">CE-SE は、Whisper-small の損失だけで学習します。ボタンで、認識器の系統ごとの CER を見てください。</p>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i style="background:var(--acc)"></i>SE の出力</dt><dd>音声強調（SE）のモデルが、喉マイクの音から作った音。</dd></div>
+      <div><dt><i style="background:var(--och)"></i>再構成損失 Lr</dt><dd>SE の出力が、気導マイクの音とどれだけ違うかを表す数。波形の L1 損失と多重解像度 STFT 損失の和。</dd></div>
+      <div><dt><i style="background:var(--primary)"></i>CE 損失 Lc</dt><dd>SE の出力を Whisper に読ませたときの、正解テキストに対する交差エントロピー。</dd></div>
+      <div><dt><i></i>交差エントロピー</dt><dd>正解のトークンに Whisper がつけた確率が低いほど、大きくなる値。</dd></div>
+      <div><dt><i></i>対数メル</dt><dd>Whisper の入力と同じ形式の、対数メルスペクトログラム。SE の出力から微分可能な形で求める。</dd></div>
+      <div><dt><i style="background:var(--primary)"></i>Whisper-small</dt><dd>音声認識モデル。CE-SE の学習では重みを更新せず、勾配だけを通す。計算量が少ないので small を使った。</dd></div>
+      <div><dt><i></i>勾配</dt><dd>損失を小さくするには、SE の出力をどう変えればよいかを示す向き。</dd></div>
+      <div><dt><i></i>λ</dt><dd>損失 L ＝ Lr ＋ λ × Lc の、Lc にかける重み。探索した値は 0、0.1、0.5、1、2、5、10。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>CE-SE</dt><dd>CE 損失で学習した SE。TAPS で公開されている SE-Conformer を初期値にして、追加学習する。</dd></div>
+      <div><dt><i></i>TAPS SE</dt><dd>TAPS で公開されている SE-Conformer。再構成損失だけで学習されている。</dd></div>
+      <div><dt><i></i>Whisper 系</dt><dd>Whisper と同じ形式の対数メルを入力にする認識器。Whisper-small、base、medium、large-v3-turbo、Qwen3-ASR-1.7B、FT 済みの FT Whisper の6種。</dd></div>
+      <div><dt><i></i>系統の異なる認識器</dt><dd>波形を入力にする MMS-1B と XLSR、韓国語の自発音声で学習した Zipformer の3種。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">設定は卒論の 2.2 節（式(1)、<code>results/paper_asj7/main.tex</code> の「Whisper用SEと振幅の融合」）、表1（学習の設定）、4.3 節と表2（主要比較のCER）から。損失の計算は <code>scripts/51_train_se_ce_loss.py</code>（Whisper は <code>requires_grad_(False)</code>、最適化は SE の重みだけ）から。手順 1・2・3 の絵と、手順 2 の棒の高さは説明用の模式図と例。手順 4 は係数の大きさだけを示し、λ ごとの CER は示さない。手順 5 の数は、元の学習の値。Lr の中身は <a href="mrstft_loss.html">多重解像度 STFT 損失のページ</a>。</p>
+</div>
+</main>
+
+<script>
+// Picture data: drawn before the engine runs, so the engine animates these shapes too.
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  function wave(id, x0, x1, cy, amp, seed) {
+    const p = document.getElementById(id); let d = '';
+    for (let x = x0; x <= x1; x += 2) {
+      const u = (x - x0) / (x1 - x0), env = Math.sin(Math.PI * u) ** 0.6;
+      const y = cy - amp * env * (0.6 * Math.sin(u * 30 + seed) + 0.3 * Math.sin(u * 85 + seed * 2) + 0.15 * Math.sin(u * 190));
+      d += (x === x0 ? 'M' : 'L') + x + ' ' + y.toFixed(1) + ' ';
+    }
+    p.setAttribute('d', d);
+  }
+  wave('w1', 20, 120, 135, 24, 0.4);
+  wave('w2', 12, 102, 150, 24, 1.1);
+
+  // Step 4: the Lc bar follows lambda (scale 0..10 over 440 px).
+  const READ4 = l => l === 0 ? 'λ ＝ 0：Lc を使わない。Lr だけで学習する。'
+    : l === 10 ? 'λ ＝ 10：dev の CER が最小。本研究が採用した値。'
+    : 'λ ＝ ' + l + '：Lc の係数は、Lr の係数の ' + l + ' 倍。';
+  const bLc = document.getElementById('b-lc'), vLc = document.getElementById('v-lc'), read4 = document.getElementById('read4');
+  vLc.classList.add('live-t');
+  const btn4 = [...document.querySelectorAll('#tg4 button')];
+  btn4.forEach(b => b.addEventListener('click', () => {
+    const l = +b.dataset.l;
+    btn4.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    bLc.style.transform = 'scaleX(' + (l / 10) + ')';
+    vLc.setAttribute('x', 200 + l * 44 + 8); vLc.textContent = l;
+    read4.textContent = READ4(l);
+  }));
+  vLc.setAttribute('x', 648);
+
+  // Step 5: paired bars, TAPS SE (ink) and CE-SE (teal). Values from the thesis main table.
+  const VIEW = {
+    w: { max: 0.3, rows: [['W-small*', .230, .196], ['W-base', .273, .267], ['W-medium', .196, .169], ['W-turbo', .170, .141], ['W-FT', .146, .121], ['Qwen3', .136, .114]],
+         a: 'base 以外の5種で、CE-SE は TAPS SE より有意に低い。', b: '* は、損失と選択に使った認識器。' },
+    o: { max: 0.85, rows: [['XLSR', .222, .279], ['MMS-1B', .350, .354], ['Zipformer', .542, .791]],
+         a: 'XLSR は +26%、Zipformer は +46% 悪化した（TAPS SE 比）。', b: '処理なしと比べると、2つとも改善した。' },
+  };
+  const g5 = document.getElementById('g5'), BASE = 250, H = 160;
+  function draw5(key, animate) {
+    const v = VIEW[key], n = v.rows.length, slot = 700 / n;
+    g5.replaceChildren();
+    const live = [];
+    v.rows.forEach(([name, t, c], i) => {
+      const cx = 50 + slot * (i + 0.5);
+      [[t, 'ink', cx - 46, 0.55], [c, 'acc', cx + 2, 1]].forEach(([val, cls, x, op]) => {
+        const h = val / v.max * H;
+        const r = el('rect', { x, y: (BASE - h).toFixed(1), width: 44, height: h.toFixed(1), rx: 3, class: cls + ' bar bv', style: op < 1 ? 'opacity:.55' : '' }, g5);
+        if (animate) r.style.transform = 'scaleY(0)';
+        const tx = el('text', { x: x + 22, y: (BASE - h - 6).toFixed(1), 'text-anchor': 'middle', class: 'tm fade' }, g5);
+        tx.textContent = val.toFixed(3);
+        if (animate) tx.style.opacity = 0;
+        live.push([r, tx]);
+      });
+      const lb = el('text', { x: cx, y: 272, 'text-anchor': 'middle', class: 'ts' }, g5); lb.textContent = name;
+    });
+    document.getElementById('r5a').textContent = v.a;
+    document.getElementById('r5b').textContent = v.b;
+    if (animate) requestAnimationFrame(() => requestAnimationFrame(() => live.forEach(([r, tx]) => { r.style.transform = 'scaleY(1)'; tx.style.opacity = 1; })));
+  }
+  draw5('w', false);
+  const btn5 = [...document.querySelectorAll('#tg5 button')];
+  btn5.forEach(b => b.addEventListener('click', () => {
+    btn5.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    draw5(b.dataset.v, true);
+  }));
+})();
+</script>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  function prep(root) {
+    root.querySelectorAll(SHAPES).forEach(el => {
+      if (el.closest('marker')) return;
+      const cs = getComputedStyle(el);
+      if (cs.strokeDasharray !== 'none' && !el.classList.contains('dr')) { el.classList.add('fd'); return; }
+      if (cs.stroke !== 'none') { el.setAttribute('pathLength', '1'); el.classList.add('dr'); }
+    });
+  }
+  prep(document.getElementById('sym'));
+  const pics = [...document.querySelectorAll('.card svg')];
+  pics.forEach(svg => {
+    prep(svg);
+    if (reduce) return;
+    [...svg.children].filter(el => !['title', 'defs', 'desc'].includes(el.tagName)).forEach(el => el.classList.add('item', 'pre'));
+  });
+  const STAGGER = 45, built = new WeakSet();
+  function build(svg) {
+    if (built.has(svg) || reduce) return Promise.resolve();
+    built.add(svg);
+    const items = [...svg.querySelectorAll(':scope > .item')];
+    items.forEach((el, i) => {
+      const delay = i * STAGGER;
+      el.style.setProperty('--delay', delay + 'ms');
+      const arrows = el.matches('.ar') ? [el] : [...el.querySelectorAll('.ar')];
+      arrows.forEach(a => { a.classList.add('hl'); setTimeout(() => a.classList.remove('hl'), delay + 800); });
+      el.classList.remove('pre');
+    });
+    return wait(items.length * STAGGER + 1200);
+  }
+  const ns = 'http://www.w3.org/2000/svg', TAIL = [1, 0.45, 0.25, 0.12], flows = new Map();
+  function flowFor(svg) {
+    if (flows.has(svg)) return flows.get(svg);
+    const dots = fill => TAIL.map((_, j) => { const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('r', String(5.5 - j)); c.setAttribute('class', 'flow'); c.style.fill = fill; c.style.opacity = 0; svg.appendChild(c); return c; });
+    const list = [...svg.querySelectorAll('.ar.a')].map(p => ({ p, len: p.getTotalLength(), out: dots('var(--acc)') }));
+    const f = { list, amp: 0 }; flows.set(svg, f); return f;
+  }
+  function trail(p, len, dots, u, amp) {
+    dots.forEach((c, j) => {
+      const v = u - j * 0.035;
+      if (v <= 0 || v >= 1 || amp < 0.01) { c.style.opacity = 0; return; }
+      const pt = p.getPointAtLength(len * EASE(v));
+      c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2));
+      const edge = Math.min(1, v / 0.22, (1 - v) / 0.22);
+      c.style.opacity = (amp * edge * edge * (3 - 2 * edge) * TAIL[j]).toFixed(3);
+    });
+  }
+  let live = null, raf = 0;
+  const t0 = performance.now();
+  function loop() {
+    const T = 3400, k = ((performance.now() - t0) % T) / T;
+    if (live && ready.has(live)) flowFor(live);
+    let moving = false;
+    flows.forEach((f, svg) => {
+      f.amp += ((svg === live ? 1 : 0) - f.amp) * 0.08;
+      if (f.amp < 0.01 && svg !== live) { if (f.amp > 0) { f.amp = 0; f.list.forEach(x => trail(x.p, x.len, x.out, 0, 0)); } return; }
+      moving = true;
+      f.list.forEach(({ p, len, out }) => trail(p, len, out, k / 0.9, f.amp));
+    });
+    raf = moving || live ? requestAnimationFrame(loop) : 0;
+  }
+  function setLive(svg) { if (svg === live) return; live = svg; if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  const runFlow = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
+
+  const ready = new WeakSet(), ratio = new Map();
+  function pickLive() {
+    let best = null, top = 0.45;
+    ratio.forEach((r, svg) => { if (r > top && !svg.closest('[hidden]')) { best = svg; top = r; } });
+    setLive(best);
+  }
+  const io = new IntersectionObserver(entries => { entries.forEach(e => ratio.set(e.target, e.intersectionRatio)); pickLive(); }, { threshold: [0, 0.3, 0.45, 0.6, 0.8, 1] });
+  pics.forEach(svg => io.observe(svg));
+  const draw = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || built.has(e.target)) return;
+    const svg = e.target; draw.unobserve(svg);
+    wait(performance.now() < 1500 ? 500 : 0).then(() => build(svg)).then(() => {
+      ready.add(svg); runFlow();
+    });
+  }), { rootMargin: '0px 0px -38% 0px', threshold: 0 });
+  pics.forEach(svg => { if (!svg.closest('[hidden]')) draw.observe(svg); });
+  if (!reduce) {
+    const steps = [...document.querySelectorAll('.step')];
+    const enter = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); enter.observe(st); } });
+  }
+})();
+</script>

@@ -1,0 +1,592 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>振幅の融合</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the fused output (ours), amber = the air-mic target, ink = any sound.
+   Here G and C are both outputs of ours: G is plain ink, C is ink and dashed, Y (the fusion) is teal. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.ctl { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 12px 4px; }
+.ctl label { font: 700 14px var(--font); }
+.ctl input[type=range] { width: min(320px, 70vw); accent-color: var(--acc); }
+.ctl input[type=range]:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); border-radius: 6px; }
+.ctl .toggle { margin: 0; }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); } .mkb { fill: var(--bad); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mkb"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>融合の上乗せは、<br>ただの平均なの？</h1>
+  <p class="lead"><b>生成×4</b>と<b>CE-SE</b>の出力を、音の<b>強さだけ平均</b>して混ぜます。これが卒論の<b class="se">融合</b>で、CER はさらに下がります。でも、それは<b>2つを平均したから</b>かもしれません。このページは、その疑いを確かめる<b>対照</b>を見ます。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="s1">
+    <h2 id="s1"><span class="n">1</span>STFT の1マスは、長さと角度を持つ矢印</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 270" role="img" aria-label="STFT で音を時間と周波数のマス目にする。1マスの値は複素数で、矢印の長さが振幅、角度が位相を表す">
+        <g id="g1"></g>
+        <text x="145" y="226" text-anchor="middle" class="ts">G を STFT したマス目（模式図）</text>
+        <path d="M262 112 L332 112" class="ar a"/>
+        <text x="297" y="100" text-anchor="middle" class="tm">1マス</text>
+        <path d="M420 200 L700 200" class="ln"/>
+        <path d="M420 200 L573 71" class="ar"/>
+        <path d="M490 200 A70 70 0 0 0 473.6 155" class="sl" style="stroke:var(--acc);stroke-width:2.2"/>
+        <text x="573" y="54" text-anchor="middle" class="ts">G のある1マスの値</text>
+        <text x="485" y="104" text-anchor="end" class="t">長さ ＝ 振幅（強さ）</text>
+        <text x="506" y="176" class="t" style="fill:var(--acc)">角度 ＝ 位相</text>
+        <text x="506" y="196" class="ts">（波のずれ具合）</text>
+      </svg>
+    </div>
+    <p class="cap">STFT は、音を<b>時間 × 周波数のマス</b>に分けます。1マスの値は複素数で、<b>長さ（振幅）</b>と<b>角度（位相）</b>の2つを持ちます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>融合は、長さだけを混ぜて、角度は G のまま</h2>
+    <div class="ctl">
+      <label for="wr">CE-SE 側の重み w</label>
+      <input type="range" id="wr" min="0" max="1" step="0.05" value="0.5" aria-describedby="wread">
+      <div class="toggle" role="group" aria-label="w の目安">
+        <button type="button" data-w="0" aria-pressed="false">0</button>
+        <button type="button" data-w="0.25" aria-pressed="false">0.25</button>
+        <button type="button" data-w="0.5" aria-pressed="true">0.5（卒論）</button>
+        <button type="button" data-w="0.75" aria-pressed="false">0.75</button>
+        <button type="button" data-w="1" aria-pressed="false">1</button>
+      </div>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 340" role="img" aria-label="G と C の2本の矢印の長さを重み w で混ぜ、G と同じ角度の矢印 Y を作る。右の3つのマス目は、G、C、融合後の強さを表す">
+        <path d="M110 225 L390 225" class="ln"/>
+        <path d="M110 225 L257.2 140" class="ar"/>
+        <path d="M110 225 L135.9 128.4" class="ar" style="stroke-dasharray:7 6"/>
+        <path d="M135.9 128.4 A100 100 0 0 1 196.6 175" class="sl" style="stroke:var(--muted-foreground);stroke-width:2;stroke-dasharray:3 5"/>
+        <path id="ypath" d="M110 225 L245 147" class="ar" style="stroke:var(--acc);stroke-width:3.5;marker-end:url(#aha)"/>
+        <text x="266" y="136" class="tb">G</text>
+        <text x="136" y="112" text-anchor="middle" class="tb">C</text>
+        <text x="440" y="28" class="ts">マスごとの強さ（模式図）</text>
+        <text x="430" y="66" text-anchor="end" class="tb">G</text>
+        <g id="g2a"></g>
+        <text x="430" y="138" text-anchor="end" class="tb">C</text>
+        <g id="g2b"></g>
+        <text x="430" y="210" text-anchor="end" class="tb" style="fill:var(--acc)">Y</text>
+        <g id="g2c"></g>
+        <text x="630" y="210" class="ts">混ぜた強さ</text>
+        <path d="M30 258 L56 258" class="sl" style="stroke-width:2.2"/>
+        <text x="62" y="263" class="ts">G（生成×4）</text>
+        <path d="M200 258 L226 258" class="sl" style="stroke-width:2.2;stroke-dasharray:7 6"/>
+        <text x="232" y="263" class="ts">C（CE-SE）</text>
+        <path d="M330 258 L356 258" class="sl" style="stroke:var(--acc);stroke-width:3.5"/>
+        <text x="362" y="263" class="ts">Y（融合）</text>
+        <text id="wl" x="30" y="288" class="tb">w ＝ 0.50（卒論の値）</text>
+        <text id="wf" x="30" y="308" class="tm">|Y| ＝ 0.50 × 170 ＋ 0.50 × 100 ＝ 135</text>
+        <text x="30" y="328" class="ts">長さ 170 と 100 は説明用の例です。角度は G と同じです。</text>
+      </svg>
+    </div>
+    <p class="cap">w は、CE-SE の長さをどれだけ混ぜるかを決めます。<b>角度は G のものを使う</b>ので、Y は G と同じ向きのまま、長さだけが変わります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s3">
+    <h2 id="s3"><span class="n">3</span>角度ごと平均すると、矢印が打ち消し合う</h2>
+    <div class="toggle" role="group" aria-label="C の角度のずれ">
+      <button type="button" data-d="0" aria-pressed="false">ずれ 0°</button>
+      <button type="button" data-d="60" aria-pressed="true">ずれ 60°</button>
+      <button type="button" data-d="120" aria-pressed="false">ずれ 120°</button>
+      <button type="button" data-d="180" aria-pressed="false">ずれ 180°</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 276" role="img" aria-label="G と C の角度がずれるほど、2つの矢印を角度ごと平均した矢印は短くなる。長さだけの平均は、ずれに関係なく同じ長さ">
+        <path d="M40 235 L400 235" class="ln"/>
+        <path d="M150 235 L309.7 176.9" class="ar"/>
+        <path id="carrow" d="M150 235 L167 136.5" class="ar" style="stroke-dasharray:7 6"/>
+        <path id="cmean" d="M150 235 L200 190" class="ar" style="stroke:var(--bad);stroke-width:2.6;marker-end:url(#ahb)"/>
+        <path d="M150 235 L277.3 188.7" class="ar" style="stroke:var(--acc);stroke-width:2.6;marker-end:url(#aha)"/>
+        <path d="M24 26 L50 26" class="sl" style="stroke-width:2.2"/>
+        <text x="58" y="31" class="ts">G（生成×4）</text>
+        <path d="M24 48 L50 48" class="sl" style="stroke-width:2.2;stroke-dasharray:7 6"/>
+        <text x="58" y="53" class="ts">C（CE-SE）</text>
+        <path d="M24 70 L50 70" class="sl" style="stroke:var(--bad);stroke-width:2.6"/>
+        <text x="58" y="75" class="ts">角度ごと平均（複素数の平均）</text>
+        <path d="M24 92 L50 92" class="sl" style="stroke:var(--acc);stroke-width:2.6"/>
+        <text x="58" y="97" class="ts">長さだけ平均（融合）</text>
+        <text id="dl" x="450" y="40" class="tb">C の角度のずれ：60°</text>
+        <text x="450" y="92" class="t">角度ごと平均の長さ</text>
+        <rect id="b1" x="450" y="102" width="190" height="22" rx="4" class="s" style="fill:var(--bad);stroke:none"/>
+        <text id="v1" x="650" y="119" class="tm">118</text>
+        <text x="450" y="172" class="t">長さだけ平均の長さ</text>
+        <rect x="450" y="182" width="216" height="22" rx="4" class="acc"/>
+        <text x="676" y="199" class="tm">135</text>
+        <text x="450" y="244" class="ts">長さ 170 と 100 は説明用の例です。</text>
+      </svg>
+    </div>
+    <p class="cap">角度がずれた2つの矢印を平均すると、足し算の途中で向きが逆の分が消え、短くなります。<b>これは説明用の考え方で、卒論には書いてありません。</b></p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>相手の SE だけを替えて、同じ融合をする</h2>
+    <div class="card scroll">
+      <svg id="tbl" viewBox="0 0 760 372" role="img" aria-label="生成×4 に、TAPS SE、λ=0 の SE、SSL-MSE、CE-SE をそれぞれ融合したときの CER。CE-SE の列だけが、5種すべての認識器で最小になる"></svg>
+    </div>
+    <p class="cap">融合のしかたは同じで、混ぜる相手の SE だけを替えました。<b>CE 損失で学習した CE-SE の列だけ</b>が、5種すべてで最小です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>Whisper 系では下がり、系統の異なる認識器では下がらない</h2>
+    <div class="card scroll">
+      <svg id="bars5" viewBox="0 0 760 402" role="img" aria-label="9種の認識器について、生成×4 と融合の CER を並べた棒グラフ。Whisper 系の6種では融合の方が低く、XLSR と MMS-1B では差が有意でなく、Zipformer では融合の方が高い"></svg>
+    </div>
+    <p class="cap">Whisper 系6種では、融合は生成×4 より CER を <b>1.8〜8.0%</b> 下げました。系統の異なる認識器では下がらず、Zipformer では<b>悪化</b>しました。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s6" id="check">
+    <h2 id="s6"><span class="n">?</span>先に予想してみる</h2>
+    <div class="card quiz">
+      <p class="quiz-q">「上乗せは、2つの出力を平均しただけの効果かもしれない」と疑います。この疑いを一番よく調べられる対照は、どちらでしょう？</p>
+      <div class="choices" role="radiogroup" aria-label="あなたの予想">
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="ctrl"><span class="mark" aria-hidden="true"></span><span><span class="key">A</span>CE 損失を使わない SE を相手にして、同じ融合をする</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="w"><span class="mark" aria-hidden="true"></span><span><span class="key">B</span>相手は CE-SE のまま、w を 0.25 や 0.75 に変える</span></button>
+      </div>
+      <div class="quiz-foot">
+        <button type="button" class="btn" id="reveal" disabled>答えを確かめる</button>
+        <span class="hint" id="hint">先に答えを選んでください。</span>
+      </div>
+      <p class="verdict" id="verdict" hidden aria-live="polite"></p>
+      <div class="pic scroll" id="check-card" hidden>
+        <svg viewBox="0 0 760 210" role="img" aria-label="W-FT での CER。生成×4 は 0.100。相手を替えた融合の CER は、選んだ相手によって変わる">
+          <path d="M170 28 L170 150" class="ln"/>
+          <text x="30" y="58" class="t">生成×4</text>
+          <rect x="170" y="42" width="400" height="24" rx="4" class="ink" style="opacity:.7"/>
+          <text x="582" y="60" class="tm">0.100</text>
+          <text id="pl" x="30" y="118" class="t" style="fill:var(--acc)">＋ CE-SE</text>
+          <rect id="pb" x="170" y="102" width="368" height="24" rx="4" class="acc"/>
+          <text id="pv" x="550" y="120" class="tm">0.092</text>
+          <text x="170" y="184" class="ts">認識器は W-FT。棒は 0 から同じ目盛りで、全体は 0.12。</text>
+        </svg>
+      </div>
+      <div class="assume" id="assume" hidden>
+        <p class="quiz-q small">条件を1つ変えます。生成×4 に混ぜる相手を替えると、CER はどうなるでしょう？</p>
+        <div class="toggle" role="group" aria-label="混ぜる相手">
+          <button type="button" data-p="taps" aria-pressed="false">TAPS SE</button>
+          <button type="button" data-p="l0" aria-pressed="false">λ=0 の SE</button>
+          <button type="button" data-p="ssl" aria-pressed="false">SSL-MSE</button>
+          <button type="button" data-p="ce" aria-pressed="true">CE-SE</button>
+        </div>
+        <p class="verdict" id="assume-note">CE-SE との融合は 0.092 で、4つの相手のなかで最小です。</p>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i style="background:var(--acc)"></i>融合</dt><dd>生成×4 と CE-SE の出力を、振幅だけ重み付きで平均して混ぜる操作。位相は生成×4 のものを使う。</dd></div>
+      <div><dt><i></i>生成×4</dt><dd>生成モデルで4回つくった出力の振幅を平均し、位相は1つ目のものを使った出力。式の G。</dd></div>
+      <div><dt><i></i>CE-SE</dt><dd>Whisper-small の CE 損失で追加学習した音声強調（SE）。式の C。</dd></div>
+      <div><dt><i></i>STFT 係数</dt><dd>音を時間 × 周波数のマスに分けたときの、1マスの複素数の値。この卒論の融合では、窓長 512 点、シフト 128 点の Hann 窓を使う。</dd></div>
+      <div><dt><i></i>振幅（長さ）</dt><dd>複素数の絶対値で、その周波数の音の強さ。式では |G| と |C|。</dd></div>
+      <div><dt><i></i>位相（角度）</dt><dd>複素数の角度で、波のずれ具合。式では G の位相 ∠G を使う。</dd></div>
+      <div><dt><i></i>重み w</dt><dd>CE-SE 側の重み。卒論では、生成1回の出力との融合で {0.25, 0.5, 0.75} から dev セットの CER が最小の 0.5 を選んだ。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>上乗せ</dt><dd>融合で、生成×4 から加わる CER の改善。</dd></div>
+      <div><dt><i></i>対照</dt><dd>理由を調べるために置く、比較のための条件。</dd></div>
+      <div><dt><i></i>TAPS SE</dt><dd>TAPS で公開されている SE-Conformer。再構成損失で学習されている。</dd></div>
+      <div><dt><i></i>λ=0 の SE</dt><dd>TAPS SE を、再構成損失だけで追加学習した SE。CE 損失は使わない。</dd></div>
+      <div><dt><i></i>SSL-MSE</dt><dd>WavLM-Large の表現の平均二乗誤差を再構成損失に足して、TAPS SE を追加学習した SE。</dd></div>
+      <div><dt><i></i>Whisper 系</dt><dd>Whisper と同じ形式の対数メルスペクトログラムを入力とする6種。表の上の6行で、Qwen3 と FT Whisper を含む。</dd></div>
+      <div><dt><i></i>系統の異なる認識器</dt><dd>XLSR、MMS-1B、Zipformer の3種。</dd></div>
+      <div><dt><i></i>CER</dt><dd>字母誤り率。低いほど、正しく認識できている。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">出典は卒論（長い版）<code>results/paper_asj7/main.tex</code>。式(2)と重み w は 2.2 節、対照の作り方は 2.5 節、融合の効果と対照の表は 4.3 節、各認識器の CER は表 2。振幅を平均して位相は一方のものを使う実装は <code>scripts/67_magnitude_fusion.py</code>。手順 3 の「角度ごとの平均は打ち消し合う」は、このページの説明で、卒論の主張ではない。同じスクリプトの冒頭に、別の2つの SE では波形の平均が位相差で打ち消し合って悪化した、という記述がある。手順 1、2、3 の矢印とマス目は模式図で、矢印の長さ 170 と 100 は例。手順 4、5 と確認の CER は、卒論の表の値。</p>
+</div>
+</main>
+
+<script>
+// Picture data: drawn before the engine runs, so the engine animates these shapes too.
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const txt = (parent, x, y, s, cls, extra) => { const t = el('text', Object.assign({ x, y, class: cls }, extra || {}), parent); t.textContent = s; return t; };
+  const clamp = v => Math.max(0, Math.min(1, v));
+
+  // Step 1: a time-frequency grid (schematic) with one cell marked.
+  const g1 = document.getElementById('g1');
+  el('rect', { x: 40, y: 40, width: 210, height: 160, rx: 4, class: 's', style: 'stroke-width:1.5' }, g1);
+  for (let c = 0; c < 8; c++) for (let r = 0; r < 5; r++) {
+    const v = clamp(0.25 + 0.6 * Math.sin(c * 0.8 + r * 1.3 + 1) * Math.exp(-r * 0.25) + 0.2);
+    el('rect', { x: 41 + c * 26, y: 41 + (4 - r) * 31.6, width: 24, height: 29.6, rx: 2, class: 'ink', opacity: (0.1 + 0.8 * v).toFixed(2) }, g1);
+  }
+  el('rect', { x: 40 + 5 * 26 - 1, y: 40 + (4 - 2) * 31.6 - 1, width: 28, height: 33.6, rx: 3, class: 'box' }, g1);
+
+  // Step 2: three small grids G, C, Y (schematic). Y follows the slider.
+  const A = (c, r) => clamp(0.5 + 0.45 * Math.sin(c * 0.9 + r * 1.7));
+  const B = (c, r) => clamp(0.5 + 0.45 * Math.sin(c * 0.7 + r * 1.1 + 2.2));
+  const grids = {};
+  [['g2a', 40, 'ink'], ['g2b', 112, 'ink'], ['g2c', 184, 'acc']].forEach(([id, y, cls]) => {
+    const g = document.getElementById(id), cells = [];
+    el('rect', { x: 440, y, width: 176, height: 42, rx: 4, class: 's', style: 'stroke-width:1.5' }, g);
+    for (let c = 0; c < 8; c++) for (let r = 0; r < 3; r++)
+      cells.push({ c, r, e: el('rect', { x: 441 + c * 22, y: y + 1 + (2 - r) * 13.7, width: 20, height: 11.7, rx: 1.5, class: cls + ' cell' }, g) });
+    grids[id] = cells;
+  });
+  const LG = 170, LC = 100, O = [110, 225], TH = 30 * Math.PI / 180;
+  const op = v => (0.1 + 0.85 * v).toFixed(2);
+  grids.g2a.forEach(({ c, r, e }) => e.setAttribute('opacity', op(A(c, r))));
+  grids.g2b.forEach(({ c, r, e }) => e.setAttribute('opacity', op(B(c, r))));
+  window.__fuse = w => {
+    const L = (1 - w) * LG + w * LC;
+    document.getElementById('ypath').setAttribute('d', `M${O[0]} ${O[1]} L${(O[0] + L * Math.cos(TH)).toFixed(1)} ${(O[1] - L * Math.sin(TH)).toFixed(1)}`);
+    grids.g2c.forEach(({ c, r, e }) => e.setAttribute('opacity', op((1 - w) * A(c, r) + w * B(c, r))));
+    const a = (1 - w).toFixed(2), b = w.toFixed(2);
+    document.getElementById('wl').textContent = 'w ＝ ' + b + (Math.abs(w - 0.5) < 1e-9 ? '（卒論の値）' : '');
+    document.getElementById('wf').textContent = `|Y| ＝ ${a} × 170 ＋ ${b} × 100 ＝ ${Math.round(L)}`;
+  };
+  window.__fuse(0.5);
+
+  // Step 3: complex mean of G and C against the mean of lengths. G is at 20 degrees, C at 20 + shift.
+  const O3 = [150, 235], T3 = 20 * Math.PI / 180;
+  window.__shift = d => {
+    const tc = T3 + d * Math.PI / 180;
+    const gx = LG * Math.cos(T3), gy = LG * Math.sin(T3), cx = LC * Math.cos(tc), cy = LC * Math.sin(tc);
+    const mx = (gx + cx) / 2, my = (gy + cy) / 2, len = Math.hypot(mx, my);
+    document.getElementById('carrow').setAttribute('d', `M${O3[0]} ${O3[1]} L${(O3[0] + cx).toFixed(1)} ${(O3[1] - cy).toFixed(1)}`);
+    document.getElementById('cmean').setAttribute('d', `M${O3[0]} ${O3[1]} L${(O3[0] + mx).toFixed(1)} ${(O3[1] - my).toFixed(1)}`);
+    document.getElementById('b1').setAttribute('width', (len * 1.6).toFixed(1));
+    const v = document.getElementById('v1'); v.setAttribute('x', (450 + len * 1.6 + 10).toFixed(1)); v.textContent = Math.round(len);
+    document.getElementById('dl').textContent = 'C の角度のずれ：' + d + '°';
+  };
+  window.__shift(60);
+
+  // Step 4: CER of fusions with different partners (thesis table of controls, original training run).
+  const CTRL = [['W-small', 0.169, 0.172, 0.172, 0.168, 0.163], ['W-medium', 0.150, 0.150, 0.151, 0.147, 0.144],
+    ['W-turbo', 0.131, 0.130, 0.129, 0.128, 0.125], ['W-FT', 0.100, 0.099, 0.098, 0.095, 0.092], ['Qwen3', 0.097, 0.099, 0.100, 0.096, 0.094]];
+  const tb = document.getElementById('tbl'), CX = [215, 345, 455, 565, 675];
+  const HEAD = [['生成×4', '融合なし', ''], ['＋TAPS SE', '再構成損失で', '学習'], ['＋λ=0 の SE', '再構成損失で', '追加学習'],
+    ['＋SSL-MSE', 'WavLM の表現', 'の損失で学習'], ['＋CE-SE', 'Whisper の', 'CE 損失で学習']];
+  HEAD.forEach((h, i) => {
+    txt(tb, CX[i], 30, h[0], 't', { 'text-anchor': 'middle', style: i === 4 ? 'fill:var(--acc)' : '' });
+    txt(tb, CX[i], 52, h[1], 'ts', { 'text-anchor': 'middle' });
+    if (h[2]) txt(tb, CX[i], 68, h[2], 'ts', { 'text-anchor': 'middle' });
+  });
+  CTRL.forEach((row, ri) => {
+    const y = 88 + ri * 46;
+    txt(tb, 30, y + 24, row[0], 't');
+    for (let i = 0; i < 5; i++) {
+      const v = row[i + 1], base = row[1], x = CX[i] - 50;
+      let fill = 'var(--card)', mark = '';
+      if (i > 0) { if (v < base) { fill = 'color-mix(in srgb, var(--acc) 22%, var(--card))'; mark = ' ▼'; } else if (v > base) { fill = 'color-mix(in srgb, var(--bad) 18%, var(--card))'; mark = ' ▲'; } else mark = ' ＝'; }
+      el('rect', { x, y, width: 100, height: 36, rx: 8, class: 's', style: `fill:${fill};stroke-width:${i === 4 ? 2.5 : 1.5};${i === 4 ? 'stroke:var(--acc)' : 'stroke:var(--border)'}` }, tb);
+      txt(tb, CX[i], y + 24, v.toFixed(3) + mark, 't', { 'text-anchor': 'middle', style: i === 4 ? 'font-weight:900' : '' });
+    }
+  });
+  el('rect', { x: 30, y: 326, width: 14, height: 14, rx: 3, style: 'fill:color-mix(in srgb, var(--acc) 22%, var(--card));stroke:var(--border);stroke-width:1.5', class: 's' }, tb);
+  txt(tb, 52, 338, '▼ 生成×4 より低い', 'ts');
+  el('rect', { x: 210, y: 326, width: 14, height: 14, rx: 3, style: 'fill:color-mix(in srgb, var(--bad) 18%, var(--card));stroke:var(--border);stroke-width:1.5', class: 's' }, tb);
+  txt(tb, 232, 338, '▲ 高い', 'ts');
+  el('rect', { x: 330, y: 326, width: 14, height: 14, rx: 3, class: 's', style: 'stroke:var(--border);stroke-width:1.5' }, tb);
+  txt(tb, 352, 338, '＝ 同じ', 'ts');
+  txt(tb, 30, 364, '元の学習のCER。CE-SE の列の太い数字は、各行の最小。', 'ts');
+
+  // Step 5: CER of generation x4 and of the fusion, 9 recognizers, one 0-based scale (Table 2).
+  const T2 = [['W-small', 0.169, 0.163, 'down'], ['W-base', 0.205, 0.201, 'part'], ['W-medium', 0.150, 0.144, 'down'], ['W-turbo', 0.131, 0.125, 'down'],
+    ['W-FT', 0.100, 0.092, 'down'], ['Qwen3', 0.097, 0.094, 'ns'], ['XLSR', 0.161, 0.163, 'ns'], ['MMS-1B', 0.284, 0.285, 'ns'], ['Zipformer', 0.433, 0.483, 'up']];
+  const b5 = document.getElementById('bars5'), S5 = 560, X5 = 150;
+  txt(b5, 30, 28, 'Whisper 系', 'tb');
+  el('rect', { x: 440, y: 16, width: 14, height: 14, rx: 3, class: 'ink', opacity: 0.7 }, b5);
+  txt(b5, 460, 28, '生成×4', 'ts');
+  el('rect', { x: 560, y: 16, width: 14, height: 14, rx: 3, class: 'acc' }, b5);
+  txt(b5, 580, 28, '融合', 'ts');
+  txt(b5, 30, 268, '系統の異なる認識器', 'tb');
+  el('path', { d: `M${X5} 38 L${X5} 374`, class: 'ln' }, b5);
+  T2.forEach((r, i) => {
+    const y = i < 6 ? 46 + i * 32 : 286 + (i - 6) * 32;
+    txt(b5, 30, y + 17, r[0], 't');
+    el('rect', { x: X5 + 1, y, width: (r[1] * S5).toFixed(1), height: 9, rx: 2, class: 'ink', opacity: 0.7 }, b5);
+    el('rect', { x: X5 + 1, y: y + 11, width: (r[2] * S5).toFixed(1), height: 9, rx: 2, class: 'acc' }, b5);
+    txt(b5, 440, y + 16, r[1].toFixed(3) + ' → ' + r[2].toFixed(3), 'tm');
+    const v = { down: ['3回とも有意に低下', 'var(--acc)'], part: ['3回中1回だけ有意', 'var(--muted-foreground)'], ns: ['有意でない', 'var(--muted-foreground)'], up: ['元の学習で有意に悪化', 'var(--bad)'] }[r[3]];
+    txt(b5, 590, y + 17, v[0], 't', { style: `fill:${v[1]}` });
+  });
+  txt(b5, 150, 394, '棒の長さは CER。0 から同じ目盛り。', 'ts');
+})();
+</script>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SHAPES = 'path,rect,circle,ellipse,line,polyline,polygon';
+  const EASE = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const wait = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
+  function prep(root) {
+    root.querySelectorAll(SHAPES).forEach(el => {
+      if (el.closest('marker')) return;
+      const cs = getComputedStyle(el);
+      if (cs.strokeDasharray !== 'none' && !el.classList.contains('dr')) { el.classList.add('fd'); return; }
+      if (cs.stroke !== 'none') { el.setAttribute('pathLength', '1'); el.classList.add('dr'); }
+    });
+  }
+  prep(document.getElementById('sym'));
+  const pics = [...document.querySelectorAll('.card svg')];
+  pics.forEach(svg => {
+    prep(svg);
+    if (reduce) return;
+    [...svg.children].filter(el => !['title', 'defs', 'desc'].includes(el.tagName)).forEach(el => el.classList.add('item', 'pre'));
+  });
+  const STAGGER = 45, built = new WeakSet();
+  function build(svg) {
+    if (built.has(svg) || reduce) return Promise.resolve();
+    built.add(svg);
+    const items = [...svg.querySelectorAll(':scope > .item')];
+    items.forEach((el, i) => {
+      const delay = Math.min(i * STAGGER, 1600);
+      el.style.setProperty('--delay', delay + 'ms');
+      const arrows = el.matches('.ar') ? [el] : [...el.querySelectorAll('.ar')];
+      arrows.forEach(a => { a.classList.add('hl'); setTimeout(() => a.classList.remove('hl'), delay + 800); });
+      el.classList.remove('pre');
+    });
+    return wait(Math.min(items.length * STAGGER, 1600) + 1200);
+  }
+  const ns = 'http://www.w3.org/2000/svg', TAIL = [1, 0.45, 0.25, 0.12], flows = new Map();
+  function flowFor(svg) {
+    if (flows.has(svg)) return flows.get(svg);
+    const dots = fill => TAIL.map((_, j) => { const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('r', String(5.5 - j)); c.setAttribute('class', 'flow'); c.style.fill = fill; c.style.opacity = 0; svg.appendChild(c); return c; });
+    const list = [...svg.querySelectorAll('.ar.a')].map(p => ({ p, len: p.getTotalLength(), out: dots('var(--acc)') }));
+    const f = { list, amp: 0 }; flows.set(svg, f); return f;
+  }
+  function trail(p, len, dots, u, amp) {
+    dots.forEach((c, j) => {
+      const v = u - j * 0.035;
+      if (v <= 0 || v >= 1 || amp < 0.01) { c.style.opacity = 0; return; }
+      const pt = p.getPointAtLength(len * EASE(v));
+      c.setAttribute('cx', pt.x.toFixed(2)); c.setAttribute('cy', pt.y.toFixed(2));
+      const edge = Math.min(1, v / 0.22, (1 - v) / 0.22);
+      c.style.opacity = (amp * edge * edge * (3 - 2 * edge) * TAIL[j]).toFixed(3);
+    });
+  }
+  let live = null, raf = 0;
+  const t0 = performance.now();
+  function loop() {
+    const T = 3400, k = ((performance.now() - t0) % T) / T;
+    if (live && ready.has(live)) flowFor(live);
+    let moving = false;
+    flows.forEach((f, svg) => {
+      f.amp += ((svg === live ? 1 : 0) - f.amp) * 0.08;
+      if (f.amp < 0.01 && svg !== live) { if (f.amp > 0) { f.amp = 0; f.list.forEach(x => trail(x.p, x.len, x.out, 0, 0)); } return; }
+      moving = true;
+      f.list.forEach(({ p, len, out }) => trail(p, len, out, k / 0.9, f.amp));
+    });
+    raf = moving || live ? requestAnimationFrame(loop) : 0;
+  }
+  function setLive(svg) { if (svg === live) return; live = svg; if (!raf && !reduce) raf = requestAnimationFrame(loop); }
+  const runFlow = () => { if (!raf && !reduce) raf = requestAnimationFrame(loop); };
+
+  const ready = new WeakSet(), ratio = new Map();
+  function pickLive() {
+    let best = null, top = 0.45;
+    ratio.forEach((r, svg) => { if (r > top && !svg.closest('[hidden]')) { best = svg; top = r; } });
+    setLive(best);
+  }
+  const io = new IntersectionObserver(entries => { entries.forEach(e => ratio.set(e.target, e.intersectionRatio)); pickLive(); }, { threshold: [0, 0.3, 0.45, 0.6, 0.8, 1] });
+  pics.forEach(svg => io.observe(svg));
+  const draw = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting || built.has(e.target)) return;
+    const svg = e.target; draw.unobserve(svg);
+    wait(performance.now() < 1500 ? 500 : 0).then(() => build(svg)).then(() => { ready.add(svg); runFlow(); });
+  }), { rootMargin: '0px 0px -38% 0px', threshold: 0 });
+  pics.forEach(svg => { if (!svg.closest('[hidden]')) draw.observe(svg); });
+  if (!reduce) {
+    const steps = [...document.querySelectorAll('.step')];
+    const enter = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); enter.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); enter.observe(st); } });
+  }
+
+  // Step 2: the slider and the presets change the fused arrow and the grid in place (live value).
+  const wr = document.getElementById('wr'), wbtns = [...document.querySelectorAll('[data-w]')];
+  function setW(w) {
+    wr.value = String(w);
+    window.__fuse(w);
+    wbtns.forEach(b => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.w - w) < 1e-9)));
+  }
+  wr.addEventListener('input', () => setW(+wr.value));
+  wbtns.forEach(b => b.addEventListener('click', () => setW(+b.dataset.w)));
+
+  // Step 3: the angle shift of C changes both arrows and bars in place (live value).
+  const dbtns = [...document.querySelectorAll('[data-d]')];
+  dbtns.forEach(b => b.addEventListener('click', () => {
+    dbtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    window.__shift(+b.dataset.d);
+  }));
+
+  // The check.
+  const ANSWER = 'ctrl';
+  const VERDICT = '平均する操作は、相手が TAPS SE でも CE-SE でも同じです。それでも、CE-SE との融合は <b>CE 損失を使わない SE との融合より、6種すべてで有意に低く</b>なりました。平均しただけでは、この差は出ません。';
+  let guess = null;
+  const reveal = document.getElementById('reveal'), hint = document.getElementById('hint');
+  const verdict = document.getElementById('verdict'), card = document.getElementById('check-card');
+  const choices = [...document.querySelectorAll('.choice')];
+  choices.forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('done')) return;
+    guess = b.dataset.guess;
+    choices.forEach(x => x.setAttribute('aria-checked', String(x === b)));
+    reveal.disabled = false; hint.hidden = true;
+  }));
+  reveal.addEventListener('click', async () => {
+    const right = guess === ANSWER;
+    choices.forEach(x => {
+      x.classList.add('done'); x.disabled = true;
+      if (x.dataset.guess === ANSWER) x.classList.add('right');
+      else if (x.dataset.guess === guess) x.classList.add('wrong');
+    });
+    verdict.innerHTML = (right ? '<span class="badge ok">正解</span>' : '<span class="badge no">惜しい</span>') + VERDICT
+      + (right ? '' : ' B は w を調べる対照で、相手は CE-SE のままなので、平均と CE-SE の中身を分けられません。');
+    verdict.hidden = false; reveal.hidden = true; card.hidden = false;
+    const svg = card.querySelector('svg');
+    await build(svg); ready.add(svg); pickLive(); runFlow();
+    document.getElementById('assume').hidden = false;
+  });
+  // W-FT, original training run: generation x4 is 0.100. Bars share one 0-based scale (0.12 = 480 px).
+  const PART = {
+    taps: ['＋ TAPS SE', 0.099, '0.099 です。生成×4 の 0.100 から、ほとんど動きません。'],
+    l0: ['＋ λ=0 の SE', 0.098, '0.098 です。下がり方は小さいです。'],
+    ssl: ['＋ SSL-MSE', 0.095, '0.095 です。SSL-MSE との融合も、FT Whisper では生成×4 より有意に下がりました。'],
+    ce: ['＋ CE-SE', 0.092, '0.092 で、4つの相手のなかで最小です。'],
+  };
+  const pbtns = [...document.querySelectorAll('[data-p]')];
+  pbtns.forEach(b => b.addEventListener('click', () => {
+    pbtns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const [name, v, note] = PART[b.dataset.p];
+    document.getElementById('pl').textContent = name;
+    document.getElementById('pb').setAttribute('width', (v / 0.12 * 480).toFixed(1));
+    const pv = document.getElementById('pv'); pv.setAttribute('x', (170 + v / 0.12 * 480 + 12).toFixed(1)); pv.textContent = v.toFixed(3);
+    document.getElementById('assume-note').textContent = note;
+  }));
+})();
+</script>
