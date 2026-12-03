@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>添削への修正対応表</title>
+<style>
+@page { size: A4; margin: 7mm 9mm; }
+:root { --navy:#1F4E79; --blue:#2E75B6; --orange:#C55A11; --body:#2D2D2D; --muted:#6B6B6B; --rule:#D6D6D6; --new:#E8F3EA; --newt:#2E6B3A; }
+* { box-sizing: border-box; }
+html, body { margin:0; background:#fff; color:var(--body);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  font-size:6.9pt; line-height:1.28; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page { width:192mm; margin:0 auto; }
+h1 { font-size:13pt; color:var(--navy); margin:0 0 .6mm; }
+.sub { color:var(--muted); font-size:7pt; margin-bottom:1.6mm; }
+.sub code { font-family:"SF Mono",Menlo,monospace; font-size:6.7pt; color:var(--body); }
+.stats { display:flex; gap:2mm; margin-bottom:1.6mm; }
+.stat { flex:1; border:1px solid var(--rule); border-radius:1.6mm; padding:.6mm 2mm; }
+.stat .k { color:var(--muted); font-size:6.6pt; }
+.stat .v { font-size:10.5pt; font-weight:700; color:var(--navy); }
+.cols { display:flex; gap:3mm; align-items:flex-start; }
+.cols > div { flex:1; min-width:0; }
+table { width:100%; border-collapse:collapse; }
+th { background:var(--navy); color:#fff; font-weight:600; text-align:left; padding:.7mm 1.3mm; font-size:6.9pt; }
+td { border-bottom:1px solid var(--rule); padding:.45mm 1.3mm; vertical-align:top; }
+td.k { width:43%; }
+tr.sec td { background:#EEF3F8; color:var(--navy); font-weight:700; padding:.5mm 1.3mm; border-bottom:none; }
+tr.now td { background:var(--new); }
+.tag { display:inline-block; font-size:6.1pt; font-weight:700; border-radius:.8mm; padding:0 .9mm; margin-right:.6mm; vertical-align:.3px; background:var(--newt); color:#fff; }
+.q { color:var(--muted); }
+.note { color:var(--muted); font-size:6.6pt; margin-top:1.4mm; }
+</style>
+</head>
+<body><div class="page">
+
+<h1>添削（2026-11-26，v7 の印刷への書き込み）への修正対応表</h1>
+<div class="sub">対象: 長い版 <code>results/paper_asj7/main.tex</code>（9ページ，提出版）。2026-12-03 時点の原稿で，各対応が入っていることを確認した。<span class="tag">12-03</span>の行は，11-26 時点で残っていて今回対応したもの。<span class="q">※</span>は書き込みの読み取りが推定のもの。</div>
+
+<div class="stats">
+  <div class="stat"><div class="k">指摘</div><div class="v">52件</div></div>
+  <div class="stat"><div class="k">対応済み</div><div class="v">52件</div></div>
+  <div class="stat"><div class="k">うち今回（12-03）</div><div class="v">3件</div></div>
+  <div class="stat"><div class="k">ページ数</div><div class="v">8 → 9</div></div>
+</div>
+
+<div class="cols">
+<div>
+<table>
+<tr><th>書き込み</th><th>対応</th></tr>
+<tr class="sec"><td colspan="2">1ページ目</td></tr>
+<tr><td class="k">喉マイクと普通のマイクの違い，喉マイクの特徴を</td><td>はじめにの冒頭を，喉マイクの定義・気導マイクとの違い・弱点・例の4文に</td></tr>
+<tr><td class="k">スペルアウトの頭文字に丸</td><td>頭文字を大文字に（Character Error Rate; CER など9か所）</td></tr>
+<tr><td class="k">「成分」→「特徴量」，「新しい提案は目的としない」削除</td><td>対応</td></tr>
+<tr><td class="k">2.1「flow matching [10] で学習された」</td><td>引用を「flow matching [10] の常微分方程式」へ移した</td></tr>
+<tr><td class="k">「生成×4と書く」→「する」</td><td>対応</td></tr>
+<tr><td class="k">「TAPS 論文 [1]」の「論文」に線</td><td>「TAPS [1] で公開されている」に</td></tr>
+<tr class="sec"><td colspan="2">2ページ目</td></tr>
+<tr><td class="k">train → trainセット</td><td>本文の定義を train／dev／testセットに統一</td></tr>
+<tr><td class="k">損失 L は \mathcal{L} に</td><td>𝓛，𝓛<sub>r</sub>，𝓛<sub>c</sub> に統一</td></tr>
+<tr><td class="k">CE と CE-SE がまぎらわしい</td><td>CE-SE の命名を CE の定義の後に移し，「CE 損失で学習した SE という意味で CE-SE と呼ぶ」と書いた。<span class="tag">12-03</span>図1の「Whisper用SE」と同じものだと明記し，図1の CE は「交差エントロピー損失」と書いた</td></tr>
+<tr><td class="k">「TAPS SE の学習 [1]」の [1] に印 <span class="q">※</span></td><td>引用の重複として削除</td></tr>
+<tr><td class="k">「対数振幅の L1 誤差」：損失とは違う？</td><td>「L1 損失」に統一</td></tr>
+<tr><td class="k">small → small モデル</td><td>対応</td></tr>
+<tr><td class="k">「STFT をかけ」に印 <span class="q">※</span></td><td>「STFT を行い」に</td></tr>
+<tr><td class="k">dev の CER で選んだ：どういう基準？</td><td>「dev セットの CER が最小になる値を選んだ」</td></tr>
+<tr><td class="k">2.3 なぜ 40 dB？</td><td>目的（無音は雑音どうしの比になる）を先に書き，「パワーで1万分の1」と言い換えた。train の気導マイク音声のフレームのパワーが約10 dB 下と約64 dB 下に山を持ち，40 dB がその間にあることを根拠に</td></tr>
+<tr><td class="k">2.4「挿入は数えない」削除</td><td>削除</td></tr>
+<tr class="now"><td class="k">「正書法上の字母の誤りで…一致しない」に「引用する」</td><td><span class="tag">12-03</span>綴りと発音が一対一に対応しない理由（鼻音化・激音化などの音韻規則）を書き，Shin ら（2013）を引用</td></tr>
+<tr class="now"><td class="k">「音声学の区分」「算術的に」に丸</td><td><span class="tag">12-03</span>「子音の調音方法と発声の型による区分 [Shin ら]」「整数の除算と剰余で分解できる [Unicode 16.0, 3.12節]」と具体化し，出典を付けた</td></tr>
+<tr><td class="k">破擦音：これ何？</td><td>「閉鎖のあとに摩擦が続く子音である」を追加</td></tr>
+<tr><td class="k">正解は→正解データでは，数字→算用数字 など</td><td>対応</td></tr>
+<tr><td class="k">誤字？（「気導」付近）<span class="q">※</span></td><td>「気導」だけの略記を「気導マイク音声」に</td></tr>
+<tr class="now"><td class="k">激音と平音の比較を結果から選んだ：なぜ？</td><td>「処理なしで激音の字母誤り率が最も高い結果を見て選んだ。平音は調音位置が同じで息の強さだけ違う」。<span class="tag">12-03</span>表4（激音 0.423，平音 0.277）と合うことを確認</td></tr>
+<tr><td class="k">Holm 補正の文：なぜ？「探索的である」不要</td><td>理由が分かる文に書き直し，探索的の文を削除</td></tr>
+<tr><td class="k">2.5 なぜその操作をした？</td><td>節の冒頭に「融合は振幅を平均するだけで，改善の理由は式から分からない。対照を置いて調べる」</td></tr>
+</table>
+</div>
+
+<div>
+<table>
+<tr><th>書き込み</th><th>対応</th></tr>
+<tr class="sec"><td colspan="2">3ページ目</td></tr>
+<tr><td class="k">スペルアウト前に略語（SSL-MSE）</td><td>SSL を先にスペルアウトしてから SSL-MSE と名付ける順に</td></tr>
+<tr><td class="k">対照って何？</td><td>2.5 冒頭で「比較のための条件を対照と呼ぶ」と定義</td></tr>
+<tr><td class="k">13〜14 の根拠</td><td>dev セットの損失比（CE-SE 12.2〜14.1倍，SSL-MSE 12.2〜14.3倍）を追記</td></tr>
+<tr><td class="k">SSL-MSE では（Sato らの書き換え）</td><td>「文献 [13] では後半の層を…」に</td></tr>
+<tr><td class="k">「振幅に 10<sup>−7</sup> を足してから」削除</td><td>削除</td></tr>
+<tr><td class="k">種類とは，根拠</td><td>区間の3種類（無音・推定有声フレーム・無声）を分ける目的と，生成×4 から決める理由を書いた</td></tr>
+<tr><td class="k">なぜ 40？</td><td>test の生成×4 の出力でも山が約10 dB 下と約57 dB 下にあり，40 dB がその間</td></tr>
+<tr><td class="k">dev → devセット</td><td>対応</td></tr>
+<tr><td class="k">257 点：これは何？</td><td>「512点の STFT では，各フレームの D は 0〜8 kHz の257個の周波数ビンからなる」</td></tr>
+<tr><td class="k">「この次数は結果を見る前に決めた」削除</td><td>削除</td></tr>
+<tr><td class="k">「らしい」って何？</td><td>「有声らしいフレーム」を「推定有声フレーム」に改名（全箇所）</td></tr>
+<tr><td class="k">「次の3つ」→ ここで3つ挙げて</td><td>「高域のずれ，スペクトル傾斜，フォルマントの帯域幅の3つ」</td></tr>
+<tr><td class="k">（LPC）に線</td><td>削除し「10次の線形予測係数」に</td></tr>
+<tr><td class="k">3章 test の話者・文の説明を削除</td><td>削除</td></tr>
+<tr><td class="k">ハイパーパラメータは表に</td><td>表1（生成モデルの適応と CE-SE の学習の設定）を新設</td></tr>
+<tr><td class="k">VibraVox でも同じ手順で「適応」：学習では？</td><td>「同じ手順で学習した」に</td></tr>
+<tr class="sec"><td colspan="2">4ページ目</td></tr>
+<tr><td class="k">「1万回更新した適応も1回だけ試した」分からない</td><td>「train セットの1,000対だけを使って1万回更新する適応も，1回だけ行った」</td></tr>
+<tr><td class="k">対数メル → スペクトログラム？</td><td>「対数メルスペクトログラム」に（3か所）</td></tr>
+<tr><td class="k">fine-tuning に丸</td><td>定義を「Fine-Tuning（FT）」に，XLSR は「FT した」に</td></tr>
+<tr><td class="k">復号 → デコード？</td><td>「ビーム幅5のビームサーチ，…貪欲法でデコードした」</td></tr>
+<tr><td class="k">表1の注はかっこを使う</td><td>表1〜8の注をすべて「略号（説明）」の形に</td></tr>
+<tr><td class="k">「音声」を付けるか付けないか統一</td><td>4.2節を「疑似喉マイクと気導マイク」「本物の喉マイクと気導マイク」にそろえた</td></tr>
+<tr><td class="k">補正後の有意水準も 0.05 とした</td><td>「有意水準は，補正後の p 値に対して 0.05 とした」</td></tr>
+<tr class="sec"><td colspan="2">図・表・参考文献</td></tr>
+<tr><td class="k">図2の kHz は Times New Roman</td><td>英数字を Times New Roman にして描き直した</td></tr>
+<tr><td class="k">約半分〜9割 → 5--9割</td><td>「約5–9割」に（3か所）</td></tr>
+<tr><td class="k">Wilcoxon 検定：順位符号？</td><td>「Wilcoxon 符号順位検定」に（表4・表8）</td></tr>
+<tr><td class="k">[4] et al. → 他</td><td>「山中 涼雅 他」に</td></tr>
+<tr><td class="k">[12] → et al.</td><td>「R. Yamamoto et al.」に</td></tr>
+<tr class="sec"><td colspan="2">指摘以外で直したところ（12-03）</td></tr>
+<tr class="now"><td class="k">参考文献の確認</td><td>Hauret らの文献の掲載先を「Proc. WASPAA」から原典どおり arXiv:2508.02974 に訂正</td></tr>
+</table>
+</div>
+</div>
+
+<div class="note">ページ数は 8 から 9 に増えた（9ページ目は主に参考文献）。12-03 には，簡易版（5ページ）で直した言い回し（「固定の補正」→「時間によらない補正」，二重否定など）も長い版に入れた。</div>
+
+</div></body>
+</html>
