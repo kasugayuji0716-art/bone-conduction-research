@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>卒論 長い版と短い版の対応表</title>
+<style>
+@page { size: A4; margin: 8mm 11mm; }
+:root { --navy:#1F4E79; --blue:#2E75B6; --orange:#C55A11; --body:#2D2D2D; --muted:#6B6B6B; --rule:#CFCFCF; --bg-keep:#EAF1F8; --bg-cut:#FBEDE4; }
+* { box-sizing: border-box; }
+html, body { margin:0; background:#fff; color:var(--body);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+  font-size:7.9pt; line-height:1.33; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.page { width:188mm; margin:0 auto; }
+h1 { font-size:14.5pt; color:var(--navy); margin:0 0 1mm; letter-spacing:.02em; }
+.sub { color:var(--muted); font-size:7.6pt; margin-bottom:2mm; }
+.sub code { font-family:"SF Mono",Menlo,monospace; font-size:7.3pt; color:var(--body); }
+.stats { display:flex; gap:2.5mm; margin-bottom:1.5mm; }
+.stat { flex:1; border:1px solid var(--rule); border-radius:2mm; padding:1mm 2.2mm; }
+.stat .k { color:var(--muted); font-size:7.2pt; }
+.stat .v { font-size:11.5pt; font-weight:700; color:var(--navy); }
+.stat .v span { color:var(--muted); font-weight:400; font-size:9pt; margin:0 .8mm; }
+h2 { font-size:9.4pt; color:var(--navy); margin:2.2mm 0 1.1mm; padding-left:2mm; border-left:1.2mm solid var(--blue); }
+table { width:100%; border-collapse:collapse; }
+th { background:var(--navy); color:#fff; font-weight:600; font-size:7.6pt; text-align:left; padding:1.1mm 1.6mm; }
+td { border-bottom:1px solid var(--rule); padding:.7mm 1.5mm; vertical-align:top; }
+td.sec { white-space:nowrap; font-weight:600; width:30mm; }
+td.to { white-space:nowrap; width:25mm; }
+.tag { display:inline-block; font-size:6.8pt; font-weight:700; border-radius:1mm; padding:0 1.2mm; margin-right:1mm; vertical-align:1px; }
+.same { background:var(--bg-keep); color:var(--navy); }
+.short { background:#FFF4D6; color:#8A5A00; }
+.cut { background:var(--bg-cut); color:var(--orange); }
+tr.cutrow td { background:#FFFAF6; }
+tr.cutrow td.sec { color:var(--orange); }
+ul { margin:0; padding-left:3.6mm; }
+li { margin:0; }
+.grid { display:flex; gap:4mm; }
+.grid > div { flex:1; }
+.ft td, .ft th { font-size:7.6pt; }
+.note { color:var(--muted); font-size:7.2pt; margin-top:2mm; }
+b.o { color:var(--orange); }
+</style>
+</head>
+<body><div class="page">
+
+<h1>卒論 長い版と短い版の対応表</h1>
+<div class="sub">長い版 <code>results/paper_asj7/main.tex</code>（9ページ）　短い版 <code>results/paper_asj7_short/main.tex</code>（5ページ）　2026-12-03 時点。両版の main.tex を節ごとに比べて作成。</div>
+
+<div class="stats">
+  <div class="stat"><div class="k">ページ</div><div class="v">9<span>→</span>5</div></div>
+  <div class="stat"><div class="k">節（小見出し）</div><div class="v">11<span>→</span>6</div></div>
+  <div class="stat"><div class="k">図</div><div class="v">2<span>→</span>1</div></div>
+  <div class="stat"><div class="k">表</div><div class="v">9<span>→</span>4</div></div>
+  <div class="stat"><div class="k">3つの問い</div><div class="v" style="font-size:9.5pt;padding-top:.8mm">両版で同じ</div></div>
+</div>
+
+<h2>節の対応</h2>
+<table>
+<tr><th>長い版の節</th><th>短い版</th><th>短い版での扱い（抜いたもの・変えたもの）</th></tr>
+
+<tr><td class="sec">1 はじめに</td><td class="to"><span class="tag short">縮約</span>1</td>
+<td><ul><li>目的を「1点目・2点目・3点目」に番号で分けて書き直した</li>
+<li>高域が弱まる例（母音の音色，摩擦音）と，先行研究 [yamanaka2026] の CER の基準（気導音の認識結果）の補足を削除</li></ul></td></tr>
+
+<tr><td class="sec">2.1 生成モデルによる復元</td><td class="to"><span class="tag same">同じ</span>2.1</td><td>ほぼ同じ</td></tr>
+
+<tr><td class="sec">2.2 Whisper用SEと融合</td><td class="to"><span class="tag same">同じ</span>2.2</td><td>ほぼ同じ（λ と w の選び方を1文にまとめた）</td></tr>
+
+<tr class="cutrow"><td class="sec">2.3 疑似喉マイク音声</td><td class="to"><span class="tag cut">削除</span></td><td>気導音に平均の振幅比と 4 kHz の帯域制限をかけた音声。方法・結果・考察すべて削除</td></tr>
+
+<tr class="cutrow"><td class="sec">2.4 字母誤り率</td><td class="to"><span class="tag cut">削除</span></td><td>ハングルの字母（母音・鼻音・平音・激音・摩擦音）ごとの誤り。方法・結果・考察すべて削除</td></tr>
+
+<tr><td class="sec">2.5 融合の対照と<br>成分の切り分け</td><td class="to"><span class="tag short">縮約</span>2.3</td>
+<td><ul><li>平均ゲイン3通り（dev・フレーム種類別・発話別EQ）→ <b>発話別EQだけ</b>を残した</li>
+<li>第3の操作（推定有声フレームだけ融合，巡回シフトの対照）を削除</li>
+<li>音響特徴量（高域のずれ，スペクトル傾斜，フォルマント帯域幅）と相関の分析を削除</li>
+<li>SSL-MSE の細部（重み0.3，文献との層の違い，エポック数）を簡略化</li></ul></td></tr>
+
+<tr><td class="sec">3 実験条件</td><td class="to"><span class="tag short">縮約</span>3</td>
+<td><ul><li>VibraVox の少量対データ（1,000対，1万回更新）の適応を削除</li>
+<li>通常の CER，Zipformer の空白を除いた CER でも傾向が同じという補足を削除</li>
+<li>生成モデルの対照2つ（乱数初期値，別コーパスで適応したまま）を条件として明記</li></ul></td></tr>
+
+<tr><td class="sec">4.1 前処理が効く条件</td><td class="to"><span class="tag short">縮約</span>4.1</td>
+<td>1回の生成でも TAPS SE より 15〜24% 低い点，10話者全員で下がった点，気導音との差が残る点を削除。事前学習から適応した1回の生成（0.180）を対照と並べて追加</td></tr>
+
+<tr class="cutrow"><td class="sec">4.2 疑似喉マイクと<br>字母ごとの誤り</td><td class="to"><span class="tag cut">削除</span></td><td>表3（疑似喉マイク），図2（スペクトログラム），表4（字母誤り率）とその本文をすべて削除</td></tr>
+
+<tr><td class="sec">4.3 ASR損失で学習した<br>SEとの融合</td><td class="to"><span class="tag short">統合</span>4.2</td>
+<td><ul><li>表5（3回の学習ごとの CER と p 値）→ 本文の p の範囲（0.018〜0.020）だけ</li>
+<li>CE-SE 単体が XLSR と Zipformer を TAPS SE より悪化させた点を削除</li>
+<li>表6（対照）と表7（切り分け）を<b>1つの表3に統合</b>し，4.4 の内容と合わせて1節にした</li></ul></td></tr>
+
+<tr><td class="sec">4.4 上乗せに関わる成分</td><td class="to"><span class="tag short">統合</span>4.2</td>
+<td>発話別EQ・包絡・細部と直接比較は残した。平均ゲインの他の2通り，推定有声フレーム，音響特徴量の相関，XLSR の包絡での悪化を削除</td></tr>
+
+<tr><td class="sec">4.5 VibraVoxでの評価</td><td class="to"><span class="tag short">縮約</span>4.3</td>
+<td><ul><li>表の行を減らした：TAPS SE，再構成のみ，CE-SE を削除（処理なし・TAPSで適応・生成×4・融合の4行）</li>
+<li>気導音の dev CER，音量と帯域をそろえても悪い点，少量対データで改善の約86% の点を削除</li></ul></td></tr>
+
+<tr class="cutrow"><td class="sec">4.6 計算量</td><td class="to"><span class="tag cut">削除</span></td><td>表9（ステップ数・サンプル数と CER）を削除。推論時間 約4.1秒/発話 だけを限界の段落に残した</td></tr>
+
+<tr><td class="sec">5 考察と限界</td><td class="to"><span class="tag short">書き直し</span>5</td>
+<td><ul><li>3つの問いの順に段落を並べ直した</li>
+<li>削除：疑似喉マイクと激音の考察，10時間では乱数から学習しきれない可能性，[yamanaka2026] との違い，有声フレームと音響特徴量の考察，ステップ削減の悪化</li></ul></td></tr>
+
+<tr><td class="sec">6 まとめ</td><td class="to"><span class="tag short">縮約</span>6</td>
+<td>疑似喉マイク，字母，少量対データの文を削除。VibraVox で 70〜82% 下がった文を追加</td></tr>
+</table>
+
+<div class="grid">
+<div>
+<h2>図と表の対応</h2>
+<table class="ft">
+<tr><th>長い版</th><th>短い版</th></tr>
+<tr><td>図1 手法の全体像</td><td>図1（同じ）</td></tr>
+<tr><td>表1 学習の設定</td><td>表1（同じ）</td></tr>
+<tr><td>表2 TAPS test の CER（9種）</td><td>表2（同じ）</td></tr>
+<tr><td>表6 対照 ＋ 表7 切り分け</td><td>表3（統合）</td></tr>
+<tr><td>表8 VibraVox の CER</td><td>表4（行を減らした）</td></tr>
+<tr><td colspan="2"><b class="o">削除：</b>表3 疑似喉マイク，図2 スペクトログラム，表4 字母誤り率，表5 3回の学習と p 値，表9 計算量</td></tr>
+</table>
+</div>
+<div>
+<h2>読み分けの目安</h2>
+<ul>
+<li><b>短い版</b>：3つの問い（前処理が効く条件，上乗せ，上乗せの成分）とその答えだけ。発表本編と同じ範囲</li>
+<li><b>長い版</b>：上に加えて，なぜ喉マイクが難しいかの分析（疑似喉マイク，字母），学習の再現性（3回の表），計算量，少量対データ</li>
+<li>発表の補足スライドは，長い版だけにある分析を主に使っている</li>
+<li>共通の数値は両版で同じ。短い版だけにある数値は 4.1 の 0.180 だけ</li>
+</ul>
+</div>
+</div>
+
+<div class="note">節番号は各版の \section と \subsection の順に振った番号。「同じ」は内容が同じで言い回しの小さな違いを含む。</div>
+
+</div></body>
+</html>
