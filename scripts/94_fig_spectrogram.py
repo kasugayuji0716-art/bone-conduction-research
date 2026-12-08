@@ -69,12 +69,12 @@ def plot(args):
         ax.imshow(db, origin='lower', aspect='auto', cmap='magma', vmin=db.max() - 70, vmax=db.max(),
                   extent=[t0, t0 + dur, 0, SR / 2000])
         ax.axhline(4, color='w', lw=0.5, ls='--')
-        ax.set_ylabel('kHz', fontsize=7)
         ax.set_yticks([0, 4, 8])
         ax.tick_params(labelsize=7)
         ax.text(0.01, 0.95, name, transform=ax.transAxes, va='top', fontsize=7, color='w')
     axes[-1].set_xlabel('時間 (s)', fontsize=7)
-    fig.tight_layout(pad=0.2, h_pad=0.2)
+    fig.supylabel('周波数 (kHz)', fontsize=7, x=0.003)   # 2026-12 先輩の指摘: 単位だけでなく量の名前も書く
+    fig.tight_layout(pad=0.2, h_pad=0.2, rect=(0.025, 0, 1, 1))
     fig.savefig(PNG, dpi=300)
     print('→', PNG)
 
@@ -115,13 +115,13 @@ def plot_wide(args):
             cb.ax.tick_params(labelsize=7)
             color = 'w'
         ax.axhline(4, color=color, lw=0.5, ls='--')
-        ax.set_ylabel('kHz', fontsize=8)
         ax.set_yticks([0, 4, 8])
         ax.tick_params(labelsize=8)
         box = dict(boxstyle='square,pad=0.15', fc='white', ec='none', alpha=0.8) if k == 3 else None
         ax.text(0.005, 0.93, name, transform=ax.transAxes, va='top', fontsize=8, color=color, bbox=box)
     axes[-1].set_xlabel('時間 (s)', fontsize=8)
-    fig.tight_layout(pad=0.2, h_pad=0.2)
+    fig.supylabel('周波数 (kHz)', fontsize=8, x=0.003)   # 2026-12 先輩の指摘: 単位だけでなく量の名前も書く
+    fig.tight_layout(pad=0.2, h_pad=0.2, rect=(0.018, 0, 1, 1))
     fig.savefig(PNG_WIDE, dpi=300)
     print('→', PNG_WIDE)
 
