@@ -321,6 +321,110 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
     <p class="cap">系統の異なる認識器の <b>Zipformer</b> では、発話別EQだけが CER を下げ、包絡だけは CER を上げました。W-medium とは、包絡の向きが逆です。</p>
   </section>
 
+  <section class="step" aria-labelledby="s7">
+    <h2 id="s7"><span class="n">8</span>上乗せは、有声の区間に集まっていなかった</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 420" role="img" aria-label="推定有声フレームだけに融合を使うと5種で有意に下がり、同じマスクをずらしても medium、turbo、FT で有意に下がった。両者の差はどの認識器でも有意でない">
+        <text x="300" y="58" text-anchor="middle" class="t">推定有声フレーム</text>
+        <text x="300" y="78" text-anchor="middle" class="ts">だけで融合を使う</text>
+        <text x="470" y="58" text-anchor="middle" class="t">同じマスクを</text>
+        <text x="470" y="78" text-anchor="middle" class="ts">時間方向にずらす</text>
+        <text x="640" y="58" text-anchor="middle" class="t">左の2つの差</text>
+        <text x="640" y="78" text-anchor="middle" class="ts">（場所の効果）</text>
+        <text x="60" y="30" class="ts">生成×4 と比べて CER が下がったか（話者単位の検定、補正後）</text>
+        <text x="60" y="125" class="t">W-small</text>
+        <rect x="254" y="103" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="300" y="125" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="424" y="103" width="92" height="34" rx="17" class="lavf"/><text x="470" y="125" text-anchor="middle" class="ts">有意でない</text>
+        <rect x="594" y="103" width="92" height="34" rx="17" class="lavf"/><text x="640" y="125" text-anchor="middle" class="ts">有意でない</text>
+        <text x="60" y="173" class="t">W-medium</text>
+        <rect x="254" y="151" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="300" y="173" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="424" y="151" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="470" y="173" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="594" y="151" width="92" height="34" rx="17" class="lavf"/><text x="640" y="173" text-anchor="middle" class="ts">有意でない</text>
+        <text x="60" y="221" class="t">W-turbo</text>
+        <rect x="254" y="199" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="300" y="221" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="424" y="199" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="470" y="221" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="594" y="199" width="92" height="34" rx="17" class="lavf"/><text x="640" y="221" text-anchor="middle" class="ts">有意でない</text>
+        <text x="60" y="269" class="t">W-FT</text>
+        <rect x="254" y="247" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="300" y="269" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="424" y="247" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="470" y="269" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="594" y="247" width="92" height="34" rx="17" class="lavf"/><text x="640" y="269" text-anchor="middle" class="ts">有意でない</text>
+        <text x="60" y="317" class="t">Qwen3</text>
+        <rect x="254" y="295" width="92" height="34" rx="17" style="fill:var(--ok)"/><text x="300" y="317" text-anchor="middle" class="tw" style="fill:var(--on-status)">下がる</text>
+        <rect x="424" y="295" width="92" height="34" rx="17" class="lavf"/><text x="470" y="317" text-anchor="middle" class="ts">有意でない</text>
+        <rect x="594" y="295" width="92" height="34" rx="17" class="lavf"/><text x="640" y="317" text-anchor="middle" class="ts">有意でない</text>
+        <rect x="40" y="368" width="680" height="40" rx="12" class="lavf"/>
+        <text x="56" y="394" class="ts" style="fill:var(--foreground)">融合を使うフレームの割合は同じで、場所だけが違う。場所を変えても結果は変わらなかった。</text>
+      </svg>
+    </div>
+    <p class="cap">有声らしいフレーム（全体の約83%）だけに融合を使うと、5種で CER が下がりました。ところが、同じ割合のフレームを<b>ずらした場所</b>で使っても、medium、turbo、FT で下がりました。両者の差はどの認識器でも有意でなかったので、上乗せが<b>特定の区間に集まる証拠はありません</b>。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s8">
+    <h2 id="s8"><span class="n">9</span>気導マイクに近づいたから、ではなかった</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 400" role="img" aria-label="融合で高域のずれとスペクトル傾斜は気導マイク音声に近づき、フォルマントの帯域幅は広がった。しかし発話ごとの変化と CER の変化の相関の絶対値は約0.08以下">
+        <text x="40" y="32" class="tb">融合で、音響の量はどう変わったか</text>
+        <rect x="40" y="52" width="210" height="92" rx="14" class="s"/>
+        <text x="145" y="86" text-anchor="middle" class="t">高域のずれ</text>
+        <text x="145" y="114" text-anchor="middle" class="t" style="fill:var(--och-t)">気導に近づいた</text>
+        <rect x="275" y="52" width="210" height="92" rx="14" class="s"/>
+        <text x="380" y="86" text-anchor="middle" class="t">スペクトル傾斜</text>
+        <text x="380" y="114" text-anchor="middle" class="t" style="fill:var(--och-t)">気導に近づいた</text>
+        <rect x="510" y="52" width="210" height="92" rx="14" class="s"/>
+        <text x="615" y="86" text-anchor="middle" class="t">フォルマントの帯域幅</text>
+        <text x="615" y="114" text-anchor="middle" class="t">広がった</text>
+        <text x="40" y="196" class="tb">その変化は、CER の変化と連動したか</text>
+        <text x="40" y="222" class="ts">発話ごとの変化どうしの順位相関 |ρ|（0 = 無関係、1 = 完全に連動）</text>
+        <line x1="60" y1="300" x2="700" y2="300" class="ln"/>
+        <text x="60" y="324" text-anchor="middle" class="tm">0</text>
+        <text x="380" y="324" text-anchor="middle" class="tm">0.5</text>
+        <text x="700" y="324" text-anchor="middle" class="tm">1</text>
+        <rect x="60" y="256" width="51" height="34" rx="6" class="acc"/>
+        <text x="202" y="282" class="t">← 約0.08以下（W-small、medium、FT、Qwen3）</text>
+        <line x1="188" y1="244" x2="188" y2="300" style="stroke:var(--och);stroke-width:2.5;stroke-dasharray:5 5"/>
+        <text x="196" y="248" class="ts">約0.2：Zipformer ではこの程度の量もあった</text>
+        <rect x="40" y="344" width="680" height="40" rx="12" class="lavf"/>
+        <text x="56" y="370" class="ts" style="fill:var(--foreground)">近づく特徴も遠ざかる特徴もあり、どれも CER の変化とはほぼ無関係だった。</text>
+      </svg>
+    </div>
+    <p class="cap">融合で、高域とスペクトル傾斜は<b>気導マイク音声に近づきました</b>。しかし、その変化が大きい発話ほど CER が下がる、という関係はほとんどありませんでした（|ρ| 約0.08以下）。上乗せは「気導マイクに似せたから」では説明できません。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s9">
+    <h2 id="s9"><span class="n">10</span>まとめると：Whisper 向けの、形の調整</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 458" role="img" aria-label="Whisper の損失で学習した SE の出力を融合すると、フレームごとの大まかな形の変化が加わる。Whisper 系では CER が下がり、TAPS の Zipformer と XLSR では上がった。解釈は論文では確かめていない">
+        <rect x="30" y="40" width="200" height="92" rx="14" class="s"/>
+        <text x="130" y="76" text-anchor="middle" class="t">CE-SE</text>
+        <text x="130" y="102" text-anchor="middle" class="ts">Whisper の損失で学習</text>
+        <path d="M232 86 H290" class="ar a"/>
+        <rect x="296" y="40" width="220" height="92" rx="14" class="s" style="stroke:var(--acc)"/>
+        <text x="406" y="72" text-anchor="middle" class="t">融合で加わる変化 D</text>
+        <text x="406" y="98" text-anchor="middle" class="t" style="fill:var(--acc)">効くのは包絡</text>
+        <text x="406" y="120" text-anchor="middle" class="ts">フレームごとの大まかな形</text>
+        <path d="M518 72 L578 52" class="ar"/>
+        <path d="M518 100 L578 120" class="ar"/>
+        <rect x="584" y="22" width="150" height="58" rx="12" style="fill:var(--ok);fill-opacity:.15;stroke:var(--ok);stroke-width:2"/>
+        <text x="659" y="47" text-anchor="middle" class="t">Whisper 系</text>
+        <text x="659" y="68" text-anchor="middle" class="t" style="fill:var(--ok)">CER 下がる</text>
+        <rect x="584" y="92" width="150" height="58" rx="12" style="fill:var(--bad);fill-opacity:.12;stroke:var(--bad);stroke-width:2"/>
+        <text x="659" y="117" text-anchor="middle" class="t">Zipformer、XLSR</text>
+        <text x="659" y="138" text-anchor="middle" class="t" style="fill:var(--bad)">CER 上がる</text>
+        <text x="40" y="196" class="tb">分かったこと</text>
+        <text x="40" y="224" class="ts" style="fill:var(--foreground)">・固定の補正（平均ゲイン）でも、細かい凹凸（細部）でもなく、フレームごとの大まかな形（包絡）</text>
+        <text x="40" y="248" class="ts" style="fill:var(--foreground)">・特定の区間に集まる証拠はない（手順8）</text>
+        <text x="40" y="272" class="ts" style="fill:var(--foreground)">・気導マイク音声への接近では説明できない（手順9）</text>
+        <text x="40" y="296" class="ts" style="fill:var(--foreground)">・同じ包絡が、TAPS では系統の異なる認識器に逆に働く（手順7）</text>
+        <rect x="30" y="322" width="700" height="122" rx="14" class="box"/>
+        <text x="48" y="350" class="t">解釈（論文では確かめていない）</text>
+        <text x="48" y="376" class="ts" style="fill:var(--foreground)">CE-SE は、気導マイク音声に似せるのではなく、Whisper が読みやすいように</text>
+        <text x="48" y="398" class="ts" style="fill:var(--foreground)">スペクトルの大まかな形を調整することを覚えた可能性がある。ただし VibraVox では</text>
+        <text x="48" y="420" class="ts" style="fill:var(--foreground)">CE-SE と融合が仏語の XLSR と MMS も改善し、正負はデータセットで変わった。</text>
+      </svg>
+    </div>
+    <p class="cap">上乗せの大部分は、<b>フレームごとのスペクトルの大まかな形</b>で説明できました。この形の調整は Whisper 系には効き、TAPS の系統の異なる認識器には害になりました。なぜそうなるかは、まだ確かめていません。</p>
+  </section>
+
   <section class="step" aria-labelledby="s6" id="check">
     <h2 id="s6"><span class="n">?</span>先に予想してみる</h2>
     <div class="card quiz">
