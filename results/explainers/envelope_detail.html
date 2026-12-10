@@ -49,6 +49,7 @@ h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; let
 .scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
 .cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
 .cap b { color: var(--foreground); }
+.cap a { color: var(--acc); font-weight: 700; text-underline-offset: 3px; }
 .toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
 .toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
 .toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
@@ -246,7 +247,7 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
         <text x="110" y="462" class="ts">棒の高さ＝その速さの波が、元の曲線にどれだけ入っているか。</text>
       </svg>
     </div>
-    <p class="cap">スライダーで<b>速さを1つ選ぶ</b>と、その速さの波（点線）が、元の曲線にどれだけ入っているか（太線）が分かります。その量を全部の速さについて並べたものが<b>ケプストラム</b>です。横軸の<b>ケフレンシー</b>は「周波数の上で何 Hz ごとにくり返すか」の逆数なので、時間（ms）の単位になります。</p>
+    <p class="cap">スライダーで<b>速さを1つ選ぶ</b>と、その速さの波（点線）が、元の曲線にどれだけ入っているか（太線）が分かります。その量を全部の速さについて並べたものが<b>ケプストラム</b>です。横軸の<b>ケフレンシー</b>は「周波数の上で何 Hz ごとにくり返すか」の逆数なので、時間（ms）の単位になります。ケプストラムが初めてなら、先に<a href="cepstrum_basics.html">「ケプストラムってそもそも何？」</a>を見てください。</p>
   </section>
 
   <section class="step" aria-labelledby="s3">
