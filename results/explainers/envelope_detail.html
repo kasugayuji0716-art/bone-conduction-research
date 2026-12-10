@@ -206,39 +206,47 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
 
   <section class="step" aria-labelledby="s2c">
     <h2 id="s2c"><span class="n">4</span>ケプストラムは、曲線の中の「波の速さ」を数える</h2>
-    <div class="toggle" role="group" aria-label="見る成分">
-      <button type="button" id="w-sum" aria-pressed="true">元の曲線</button>
-      <button type="button" id="w-slow" aria-pressed="false">ゆっくりした波</button>
-      <button type="button" id="w-fast" aria-pressed="false">速い波</button>
+    <div class="slide">
+      <label for="wq">調べる波の速さ</label>
+      <input type="range" id="wq" min="0" max="95" step="1" value="1">
+      <output id="wqo" for="wq">1 点</output>
+    </div>
+    <div class="toggle" role="group" aria-label="よく見る速さ">
+      <button type="button" id="wp-1" aria-pressed="true">ゆっくり（1 点）</button>
+      <button type="button" id="wp-29" aria-pressed="false">境目（29 点）</button>
+      <button type="button" id="wp-45" aria-pressed="false">何もない（45 点）</button>
+      <button type="button" id="wp-64" aria-pressed="false">倍音の縞（64 点）</button>
     </div>
     <div class="card scroll">
-      <svg viewBox="0 0 760 420" role="img" aria-label="1フレームの対数振幅の曲線は、周波数の軸の上でゆっくり変わる波と、250 Hz ごとにくり返す速い波の和。ケプストラムは、それぞれの速さの波がどれだけ入っているかを棒で示す。横軸がケフレンシー">
+      <svg viewBox="0 0 760 470" role="img" aria-label="1フレームの対数振幅の曲線に、選んだ速さの波を重ねる。曲線にその速さの波がどれだけ入っているかが、下のケプストラムの棒の高さになる。1点と64点で棒が高く、45点ではほとんどない">
         <text x="100" y="24" text-anchor="end" class="ts">1フレーム</text>
         <rect x="110" y="34" width="620" height="120" rx="6" class="s" style="stroke-width:1.5"/>
         <text x="100" y="98" text-anchor="end" class="t">対数振幅</text>
-        <path id="wv-sum" class="sl" style="stroke-width:2"/>
-        <path id="wv-slow" class="sl" style="stroke:var(--acc);stroke-width:3.5;opacity:0"/>
-        <path id="wv-fast" class="sl" style="stroke-width:2;opacity:0"/>
+        <path id="wv-sum" class="sl" style="stroke:var(--line);stroke-width:2"/>
+        <path id="wv-probe" class="sl" style="stroke:var(--muted-foreground);stroke-width:1.4;stroke-dasharray:4 4"/>
+        <path id="wv-part" class="sl" style="stroke:var(--acc);stroke-width:3.5"/>
         <text x="113" y="172" text-anchor="middle" class="tm">0</text>
         <text x="420" y="172" text-anchor="middle" class="tm">4 kHz</text>
         <text x="728" y="172" text-anchor="middle" class="tm">8 kHz</text>
         <text x="730" y="190" text-anchor="end" class="ts">周波数 →</text>
-        <text id="wread" x="110" y="214" class="t">元の曲線は、ゆっくりした波と速い波の和。</text>
-        <text x="100" y="290" text-anchor="end" class="t">ケプストラム</text>
+        <text x="110" y="190" class="ts">灰色：元の曲線　点線：調べる速さの波の形　太線：曲線に入っている分</text>
+        <text id="wr1" x="110" y="222" class="t"></text>
+        <text id="wr2" x="110" y="246" class="ts" style="fill:var(--foreground)"></text>
+        <text id="wr3" x="110" y="270" class="t"></text>
+        <text x="100" y="346" text-anchor="end" class="t">ケプストラム</text>
         <g id="wbars"></g>
-        <line x1="110" y1="330" x2="730" y2="330" class="ln"/>
-        <text x="113" y="350" text-anchor="middle" class="tm">0</text>
-        <text x="303" y="350" text-anchor="middle" class="tm">29 点</text>
-        <text x="368" y="350" text-anchor="middle" class="tm">40 点</text>
-        <text x="523" y="350" text-anchor="middle" class="tm">64 点</text>
-        <text x="303" y="368" text-anchor="middle" class="tm">1.9 ms</text>
-        <text x="368" y="368" text-anchor="middle" class="tm">2.5 ms</text>
-        <text x="523" y="368" text-anchor="middle" class="tm">4 ms</text>
-        <text x="730" y="392" text-anchor="end" class="ts">ケフレンシー（波の速さ）→</text>
-        <text x="110" y="412" class="ts">左ほどゆっくりした波、右ほど速い波。棒の高さは、その速さの波の強さ。</text>
+        <path id="wmark" d="" style="fill:var(--och)"/>
+        <line x1="110" y1="380" x2="730" y2="380" class="ln"/>
+        <text x="113" y="400" text-anchor="middle" class="tm">0</text>
+        <text x="303" y="400" text-anchor="middle" class="tm">29 点</text>
+        <text x="523" y="400" text-anchor="middle" class="tm">64 点</text>
+        <text x="303" y="418" text-anchor="middle" class="tm">1.9 ms</text>
+        <text x="523" y="418" text-anchor="middle" class="tm">4 ms</text>
+        <text x="730" y="440" text-anchor="end" class="ts">ケフレンシー（波の速さ）→</text>
+        <text x="110" y="462" class="ts">棒の高さ＝その速さの波が、元の曲線にどれだけ入っているか。</text>
       </svg>
     </div>
-    <p class="cap">ケプストラムは、対数振幅の曲線を<b>波の和</b>として見たときの、各速さの波の強さです。その横軸が<b>ケフレンシー</b>で、周波数の上で何 Hz ごとにくり返すかの逆数なので、時間の単位になります。</p>
+    <p class="cap">スライダーで<b>速さを1つ選ぶ</b>と、その速さの波（点線）が、元の曲線にどれだけ入っているか（太線）が分かります。その量を全部の速さについて並べたものが<b>ケプストラム</b>です。横軸の<b>ケフレンシー</b>は「周波数の上で何 Hz ごとにくり返すか」の逆数なので、時間（ms）の単位になります。</p>
   </section>
 
   <section class="step" aria-labelledby="s3">
@@ -576,38 +584,50 @@ text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
   });
 
   // Step 4: one frame of log magnitude = a slow wave (envelope) + a fast ripple every 250 Hz (8 bins).
-  // The cepstrum below is computed for real from this curve (512 points, 257 bins).
-  const WB = 257, WQ = 96, slowW = [], fastW = [], sumW = [];
+  // The cepstrum is computed for real from this curve (512 points, 257 bins). The slider picks one
+  // quefrency n; the thick line is that coefficient's share of the curve, 2*C[n]*cos(2*pi*k*n/512).
+  const WB = 257, WQ = 96, sumW = [];
   for (let k = 0; k < WB; k++) {
-    slowW[k] = 3.2 * Math.exp(-((k - 30) ** 2) / (2 * 22 * 22)) + 2.2 * Math.exp(-((k - 120) ** 2) / (2 * 34 * 34)) - 2.4 * k / 256;
-    fastW[k] = 0.9 * Math.cos(2 * Math.PI * k * 64 / 512);
-    sumW[k] = slowW[k] + fastW[k];
+    sumW[k] = 3.2 * Math.exp(-((k - 30) ** 2) / (2 * 22 * 22)) + 2.2 * Math.exp(-((k - 120) ** 2) / (2 * 34 * 34)) - 2.4 * k / 256
+      + 0.9 * Math.cos(2 * Math.PI * k * 64 / 512);
   }
   const wm = sumW.reduce((a, b) => a + b, 0) / WB;
   const wx = k => 110 + k / 256 * 620;
-  const wpath = (arr, off) => { let d = ''; arr.forEach((v, k) => { d += (k ? 'L' : 'M') + wx(k).toFixed(1) + ' ' + (94 - (v - off) * 10.5).toFixed(1) + ' '; }); return d; };
-  const pS = document.getElementById('wv-sum'), pSl = document.getElementById('wv-slow'), pF = document.getElementById('wv-fast');
-  pS.setAttribute('d', wpath(sumW, wm)); pSl.setAttribute('d', wpath(slowW, wm)); pF.setAttribute('d', wpath(fastW, 0));
+  const wy = v => clamp(94 - v * 10.5, 38, 150);
+  const wpath = f => { let d = ''; for (let k = 0; k < WB; k++) d += (k ? 'L' : 'M') + wx(k).toFixed(1) + ' ' + wy(f(k)).toFixed(1) + ' '; return d; };
+  document.getElementById('wv-sum').setAttribute('d', wpath(k => sumW[k] - wm));
   const WC = [];
   for (let n = 0; n < WQ; n++) { let s = (sumW[0] - wm) + (sumW[256] - wm) * (n % 2 ? -1 : 1); for (let k = 1; k < 256; k++) s += 2 * (sumW[k] - wm) * Math.cos(2 * Math.PI * k * n / 512); WC[n] = s / 512; }
   const wmax = Math.max(...WC.slice(1).map(Math.abs));
   const wbg = document.getElementById('wbars'), wbar = [];
-  for (let n = 0; n < WQ; n++) { const h = n === 0 ? 1 : Math.max(1, Math.abs(WC[n]) / wmax * 64); wbar.push(el('rect', { x: (110 + n * 6.46).toFixed(1), y: (330 - h).toFixed(1), width: 5, height: h.toFixed(1), rx: 1, class: 'acc' }, wbg)); }
-  const wmode = { sum: document.getElementById('w-sum'), slow: document.getElementById('w-slow'), fast: document.getElementById('w-fast') };
-  const WREAD = {
-    sum: '元の曲線は、ゆっくりした波と速い波の和。',
-    slow: 'ゆっくりした波＝大まかな山と谷（包絡）。左端に出る。',
-    fast: '速い波＝250 Hz ごとの縞（ピッチの倍音）。64 点に出る。',
-  };
-  function setW(k) {
-    press(wmode, k);
-    pS.style.opacity = k === 'sum' ? '1' : '0.25';
-    pSl.style.opacity = k === 'slow' ? '1' : '0';
-    pF.style.opacity = k === 'fast' ? '1' : '0';
-    wbar.forEach((b, n) => { b.style.fill = (k === 'sum' || (k === 'slow' ? n <= 29 : n > 29)) ? '' : 'var(--line)'; });
-    document.getElementById('wread').textContent = WREAD[k];
+  for (let n = 0; n < WQ; n++) { const h = n === 0 ? 1 : Math.max(1, Math.abs(WC[n]) / wmax * 64); wbar.push(el('rect', { x: (110 + n * 6.46).toFixed(1), y: (380 - h).toFixed(1), width: 5, height: h.toFixed(1), rx: 1, class: 'acc' }, wbg)); }
+  const wsl = document.getElementById('wq'), wqo = document.getElementById('wqo');
+  const pProbe = document.getElementById('wv-probe'), pPart = document.getElementById('wv-part'), wmark = document.getElementById('wmark');
+  const wpre = { 1: document.getElementById('wp-1'), 29: document.getElementById('wp-29'), 45: document.getElementById('wp-45'), 64: document.getElementById('wp-64') };
+  function setWQ(n) {
+    n = Math.round(n);
+    wsl.value = n; wqo.textContent = n + ' 点';
+    press(wpre, String(n));
+    const c = n === 0 ? 0 : 2 * WC[n];
+    pProbe.setAttribute('d', n === 0 ? '' : wpath(k => 1.6 * Math.cos(2 * Math.PI * k * n / 512)));
+    pPart.setAttribute('d', n === 0 ? '' : wpath(k => c * Math.cos(2 * Math.PI * k * n / 512)));
+    wbar.forEach((b, i) => { b.style.fill = i === n ? 'var(--och)' : ''; });
+    const bx = 110 + n * 6.46 + 2.5;
+    wmark.setAttribute('d', `M${bx - 6} 300 L${bx + 6} 300 L${bx} 309 z`);
+    const r = n === 0 ? 0 : Math.abs(WC[n]) / wmax;
+    document.getElementById('wr1').textContent = n === 0
+      ? '0 点：くり返しのない成分（曲線全体の高さ）。'
+      : n + ' 点の波：0〜8 kHz の間に ' + (n / 2) + ' 回くり返す（約 ' + Math.round(16000 / n).toLocaleString() + ' Hz ごと）。';
+    document.getElementById('wr2').textContent = 'ケフレンシー＝' + n + ' ÷ 16 kHz ＝ ' + (n / 16).toFixed(2) + ' ms'
+      + (n === 64 ? '（声の高さ 250 Hz の周期 4 ms）' : n === 29 ? '（論文で包絡に残す上限）' : '');
+    const w3 = document.getElementById('wr3');
+    w3.textContent = n === 0 ? '' : r > 0.3 ? 'この速さの波は、曲線にたくさん入っている → 棒が高い'
+      : r > 0.04 ? 'この速さの波は、少し入っている → 棒は低い' : 'この速さの波は、ほとんど入っていない → 棒はほぼ0';
+    w3.style.fill = r > 0.3 ? 'var(--acc)' : '';
   }
-  Object.keys(wmode).forEach(k => wmode[k].addEventListener('click', () => setW(k)));
+  wsl.addEventListener('input', () => setWQ(+wsl.value));
+  Object.keys(wpre).forEach(k => wpre[k].addEventListener('click', () => setWQ(+k)));
+  setWQ(1);
 
   // Step 3: a synthetic log spectrum = smooth shape (Gaussians) + a fine ripple at quefrency 64.
   // The cepstrum, the cut at quefrency q and the smooth curve are computed for real (512-point, 257 bins).
