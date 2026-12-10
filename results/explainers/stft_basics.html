@@ -1,0 +1,431 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STFT（短時間フーリエ変換）</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.cap a { color: var(--acc); font-weight: 700; text-underline-offset: 3px; }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.slide { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 18px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; width: fit-content; max-width: 100%; }
+.slide label { font: 700 14px var(--font); }
+.slide input[type="range"] { width: min(300px, 60vw); accent-color: var(--acc); }
+.slide input[type="range"]:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); border-radius: 8px; }
+.slide output { font: 500 14px var(--mono); min-width: 6.5em; }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+<style>
+.spec-wrap { position: relative; }
+canvas.spec { display: block; width: 100%; height: auto; border-radius: 6px; image-rendering: auto; }
+</style>
+<main class="page">
+<div class="inner">
+  <h1>STFT って<br>何をしているの？</h1>
+  <p class="lead">声の高さや母音は、時間とともに変わります。<b class="se">STFT（短時間フーリエ変換）</b>は、音を<b>短く切って</b>、切ったひとつずつをフーリエ変換し、<b>時間 × 周波数</b>の地図（スペクトログラム）を作ります。本稿の融合も損失も、この地図の上で計算しています。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="a1">
+    <h2 id="a1"><span class="n">1</span>まるごとフーリエ変換すると、「いつ」が消える</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="前半は音が低から高へ上がり、後半は2つの音が鳴る。全体をまとめてフーリエ変換すると、どの周波数があったかは分かるが、いつ鳴ったかは分からない">
+        <text x="40" y="30" class="t">音の波形（0.6 秒）</text>
+        <rect x="40" y="44" width="420" height="120" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="w1" class="sl" style="stroke-width:1"/>
+        <text x="44" y="184" class="ts">前半：音が上がる</text>
+        <text x="456" y="184" text-anchor="end" class="ts">後半：2つの音</text>
+        <path d="M474 104 H524" class="ar"/>
+        <text x="499" y="90" text-anchor="middle" class="ts">まるごと</text>
+        <text x="499" y="128" text-anchor="middle" class="ts">変換</text>
+        <text x="540" y="30" class="t">周波数ごとの強さ</text>
+        <rect x="540" y="44" width="190" height="120" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="sp1" class="sl" style="stroke:var(--acc);stroke-width:2"/>
+        <text x="543" y="184" class="tm">0</text>
+        <text x="728" y="184" text-anchor="end" class="tm">4 kHz</text>
+        <rect x="40" y="214" width="690" height="96" rx="12" class="lavf"/>
+        <text x="56" y="246" class="t">どの周波数が入っていたかは分かる。でも、いつ鳴ったかは分からない。</text>
+        <text x="56" y="276" class="ts" style="fill:var(--foreground)">前半の「上がる音」は、右の図ではただの広い山になる。後半の2つの音と区別がつかない。</text>
+      </svg>
+    </div>
+    <p class="cap">フーリエ変換は、形全体を<b>速さの違う波の足し算</b>に分けます（<a href="cepstrum_basics.html">ケプストラムの基本</a>の手順1）。ただし、音全体をまとめて変換すると、時間の情報が混ざってしまいます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="a2">
+    <h2 id="a2"><span class="n">2</span>短い窓で切り出して、1つずつ変換する</h2>
+    <div class="slide">
+      <label for="pos">窓の位置</label>
+      <input type="range" id="pos" min="0" max="1" step="0.005" value="0.2">
+      <output id="poso" for="pos">0.12 秒</output>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 360" role="img" aria-label="波形の上を、なだらかな形の窓が動く。窓の中だけを切り出してフーリエ変換すると、その時刻の周波数ごとの強さが1本の列になる">
+        <text x="40" y="30" class="t">波形と窓（Hann 窓）</text>
+        <rect x="40" y="44" width="680" height="110" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="w2" class="sl" style="stroke:var(--line);stroke-width:1"/>
+        <path id="w2in" class="sl" style="stroke-width:1.2"/>
+        <path id="win" class="sl" style="stroke:var(--och);stroke-width:2.5"/>
+        <text x="720" y="174" text-anchor="end" class="ts">時間 →</text>
+        <path id="drop" d="" class="ar"/>
+        <text x="40" y="214" class="t">窓の中だけを変換</text>
+        <rect x="40" y="228" width="680" height="110" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="sp2" class="sl" style="stroke:var(--acc);stroke-width:2.2"/>
+        <text x="43" y="356" class="tm">0</text>
+        <text x="720" y="356" text-anchor="end" class="tm">4 kHz</text>
+        <text id="pk" x="720" y="214" text-anchor="end" class="t" style="fill:var(--acc)"></text>
+      </svg>
+    </div>
+    <p class="cap">スライダーで窓を動かしてください。窓（オレンジ）は両端がなだらかに 0 になる形で、切り口の段差がノイズにならないようにします。窓の中だけを変換すると、<b>その時刻</b>の周波数ごとの強さが分かります。前半では山が右へ動き、後半では2つの山が並びます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="a3">
+    <h2 id="a3"><span class="n">3</span>列を横に並べると、スペクトログラムになる</h2>
+    <div class="toggle" role="group" aria-label="表示">
+      <button type="button" id="b-play" aria-pressed="false">1列ずつ並べる</button>
+      <button type="button" id="b-all" aria-pressed="true">全部</button>
+    </div>
+    <div class="card scroll">
+      <div style="min-width:620px">
+        <div class="spec-wrap"><canvas id="c3" class="spec" width="680" height="240"></canvas></div>
+        <svg viewBox="0 0 760 60" role="img" aria-label="横軸は時間、縦軸は周波数、色の濃さが強さ" style="display:block;margin-top:6px">
+          <text x="0" y="22" class="ts">横：時間（0〜0.6 秒）　縦：周波数（下が 0、上が 4 kHz）　濃いほど強い</text>
+          <text x="0" y="48" class="ts" id="r3"></text>
+        </svg>
+      </div>
+    </div>
+    <p class="cap">窓を少しずつずらしながら、手順2の列を横に並べます。<b>横が時間、縦が周波数、濃さが強さ</b>の地図ができます。これが<b>スペクトログラム</b>です。前半の「上がる音」は斜めの線に、後半の2つの音は横の線になります。</p>
+  </section>
+
+  <section class="step" aria-labelledby="a4">
+    <h2 id="a4"><span class="n">4</span>窓の長さで、時間と周波数の細かさが入れ替わる</h2>
+    <div class="slide">
+      <label for="wl">窓の長さ</label>
+      <input type="range" id="wl" min="0" max="4" step="1" value="3">
+      <output id="wlo" for="wl">512 点（32 ms）</output>
+    </div>
+    <div class="card scroll">
+      <div style="min-width:620px">
+        <canvas id="c4" class="spec" width="680" height="240"></canvas>
+        <svg viewBox="0 0 760 92" role="img" aria-label="窓が短いと時間は細かいが周波数は粗い。長いとその逆" style="display:block;margin-top:6px">
+          <text x="0" y="24" class="t" id="r4a"></text>
+          <text x="0" y="52" class="ts" id="r4b" style="fill:var(--foreground)"></text>
+          <text x="0" y="80" class="ts">縦は 0〜2 kHz に拡大。後半の2つの音は 1000 Hz と 1080 Hz（80 Hz しか離れていない）。0.45 秒に短い「カチッ」。</text>
+        </svg>
+      </div>
+    </div>
+    <p class="cap">窓が<b>短い</b>と、「カチッ」の時刻ははっきりしますが、近い2つの音は1本に溶けます。窓が<b>長い</b>と、2つの音は分かれますが、「カチッ」は横に広がります。両方を同時に細かくはできません。だから本稿の再構成損失は、512・1024・2048 点の<b>3つの窓で比べて</b>います（<a href="mrstft_loss.html">多重解像度 STFT 損失</a>）。</p>
+  </section>
+
+  <section class="step" aria-labelledby="a5">
+    <h2 id="a5"><span class="n">5</span>窓は重ねてずらす</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 300" role="img" aria-label="長さ512点の窓を128点ずつずらす。隣どうしの窓は4分の3が重なる">
+        <text x="40" y="30" class="t">本稿の融合と包絡の分析：窓 512 点、ずらし 128 点（16 kHz）</text>
+        <g id="hops"></g>
+        <line x1="60" y1="214" x2="700" y2="214" class="ln"/>
+        <text x="60" y="236" class="tm">0</text>
+        <text x="700" y="236" text-anchor="end" class="tm">時間 →</text>
+        <text x="60" y="270" class="ts" style="fill:var(--foreground)">512 点 ＝ 32 ms、128 点 ＝ 8 ms。隣の窓と 4 分の 3 が重なる → 1 秒あたり 125 列。</text>
+        <text x="60" y="292" class="ts">周波数の列は 0〜8 kHz を 257 個のビンに分ける（ビンの間隔は 31.25 Hz）。</text>
+      </svg>
+    </div>
+    <p class="cap">窓をぴったり並べると、窓の端（なだらかに 0 になる所）で音が弱く扱われます。そこで窓を<b>重ねて</b>少しずつずらします。ずらす量を<b>シフト（ホップ）</b>と呼びます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="a6">
+    <h2 id="a6"><span class="n">6</span>マス1つは「振幅」と「位相」を持つ</h2>
+    <div class="slide">
+      <label for="ph">時刻を少しずらす</label>
+      <input type="range" id="ph" min="0" max="1" step="0.01" value="0">
+      <output id="pho" for="ph">0 ms</output>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 340" role="img" aria-label="スペクトログラムの1マスは矢印で表せる。長さが振幅、向きが位相。音を少しずらすと、長さは変わらず向きだけが回る">
+        <text x="40" y="30" class="t">1マス（ある時刻・ある周波数）の値</text>
+        <circle cx="200" cy="170" r="110" class="s" style="fill:none;stroke-width:1.5"/>
+        <line x1="80" y1="170" x2="320" y2="170" class="ln"/>
+        <line x1="200" y1="50" x2="200" y2="290" class="ln"/>
+        <line id="vec" x1="200" y1="170" x2="300" y2="170" style="stroke:var(--acc);stroke-width:5;stroke-linecap:round"/>
+        <circle id="vecd" cx="300" cy="170" r="8" style="fill:var(--acc)"/>
+        <path id="arc" class="sl" style="stroke:var(--och);stroke-width:2.5"/>
+        <text x="380" y="110" class="t" style="fill:var(--acc)">長さ ＝ 振幅（どれだけ強いか）</text>
+        <text x="380" y="140" class="ts" style="fill:var(--foreground)">スペクトログラムの濃さはこれ。ずらしても変わらない。</text>
+        <text x="380" y="200" class="t" style="fill:var(--och-t)">向き ＝ 位相（波のどこにいるか）</text>
+        <text id="phr" x="380" y="230" class="ts" style="fill:var(--foreground)"></text>
+        <rect x="380" y="260" width="350" height="64" rx="12" class="lavf"/>
+        <text x="396" y="286" class="ts" style="fill:var(--foreground)">本稿の融合：振幅は 2 つの前処理で平均し、</text>
+        <text x="396" y="310" class="ts" style="fill:var(--foreground)">位相は生成×4 のものをそのまま使う。</text>
+      </svg>
+    </div>
+    <p class="cap">STFT の1マスは複素数で、<b>矢印</b>として描けます。<b>長さが振幅</b>、<b>向きが位相</b>です。音を少しずらしても、振幅はほぼ同じで、位相だけが回ります。本稿の融合は振幅だけを混ぜ、位相は生成×4 のものを使いました（<a href="magnitude_fusion.html">振幅の融合</a>）。</p>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i style="background:var(--acc)"></i>STFT</dt><dd>短時間フーリエ変換。音を短い窓で切って、1つずつフーリエ変換する。</dd></div>
+      <div><dt><i style="background:var(--och)"></i>窓</dt><dd>切り出す範囲と、その重み。Hann 窓は両端がなだらかに 0 になる。</dd></div>
+      <div><dt><i></i>窓長</dt><dd>窓の長さ。本稿の融合では 512 点（16 kHz で 32 ms）。</dd></div>
+      <div><dt><i></i>シフト（ホップ）</dt><dd>隣の窓へずらす量。本稿では 128 点（8 ms）。</dd></div>
+      <div><dt><i></i>フレーム</dt><dd>窓で切り出した1区間。スペクトログラムの1列になる。</dd></div>
+      <div><dt><i></i>周波数ビン</dt><dd>1列の中の1マス。512 点の窓では 0〜8 kHz に 257 個。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>スペクトログラム</dt><dd>列を時間順に並べた、時間 × 周波数の強さの地図。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>振幅</dt><dd>1マスの矢印の長さ。その周波数の強さ。</dd></div>
+      <div><dt><i style="background:var(--och)"></i>位相</dt><dd>1マスの矢印の向き。波のどの位置にいるか。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">手順 1〜4 の音は説明用に作った例（16 kHz、0.6 秒。前半は 300→3000 Hz に上がる音、後半は 1000 Hz と 1080 Hz の2音、0.45 秒に短いクリック）。スペクトログラムはこの音から実際に STFT（Hann 窓）を計算した。窓長・シフト・多重解像度 STFT 損失の窓長は、卒論の長い版 <code>results/paper_asj7/main.tex</code> の 2.2 節と 2.3 節から。</p>
+</div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ns = 'http://www.w3.org/2000/svg';
+  const press = (map, key) => Object.entries(map).forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === key)));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Example sound: 16 kHz, 0.6 s
+  const FS = 16000, N = Math.round(0.6 * FS), x = new Float32Array(N);
+  let ph = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i / FS;
+    if (t < 0.3) { const f = 300 + (3000 - 300) * t / 0.3; ph += 2 * Math.PI * f / FS; x[i] = 0.8 * Math.sin(ph); }
+    else x[i] = 0.45 * Math.sin(2 * Math.PI * 1000 * t) + 0.45 * Math.sin(2 * Math.PI * 1080 * t);
+  }
+  // soft edges at the start, the 0.3 s change and the end, so only the click makes a vertical line
+  const T = Math.round(0.012 * FS), cut = Math.round(0.3 * FS);
+  for (let i = 0; i < T; i++) { const g = 0.5 - 0.5 * Math.cos(Math.PI * i / T); x[i] *= g; x[N - 1 - i] *= g; x[cut - 1 - i] *= g; x[cut + i] *= g; }
+  const ci = Math.round(0.45 * FS); for (let k = 0; k < 24; k++) x[ci + k] += (k % 2 ? -1 : 1) * 1.6 * (1 - k / 24);
+
+  // radix-2 FFT magnitude of a windowed frame
+  const fftMag = (re) => {
+    const n = re.length, im = new Float64Array(n), r = Float64Array.from(re);
+    for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [r[i], r[j]] = [r[j], r[i]]; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+      for (let i = 0; i < n; i += len) { let cr = 1, cim = 0;
+        for (let k = 0; k < len / 2; k++) { const ur = r[i + k], ui = im[i + k], vr = r[i + k + len / 2] * cr - im[i + k + len / 2] * cim, vi = r[i + k + len / 2] * cim + im[i + k + len / 2] * cr;
+          r[i + k] = ur + vr; im[i + k] = ui + vi; r[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi; const t = cr * wr - cim * wi; cim = cr * wi + cim * wr; cr = t; } }
+    }
+    const m = new Float64Array(n / 2 + 1); for (let k = 0; k <= n / 2; k++) m[k] = Math.hypot(r[k], im[k]); return m;
+  };
+  const hann = L => Float64Array.from({ length: L }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / L));
+  const frame = (c, L, w) => { const f = new Float64Array(L); for (let i = 0; i < L; i++) { const j = c - L / 2 + i; f[i] = (j >= 0 && j < N ? x[j] : 0) * w[i]; } return f; };
+  const path = (n, fx, fy) => { let d = ''; for (let i = 0; i < n; i++) d += (i ? 'L' : 'M') + fx(i).toFixed(1) + ' ' + fy(i).toFixed(1) + ' '; return d; };
+
+  // Step 1
+  const wave = (x0, w, y0, h, a = 0, b = N) => path(700, i => x0 + i / 699 * w, i => { const j = Math.floor(a + (b - a) * i / 699); let m = 0; for (let k = 0; k < (b - a) / 700; k++) m = Math.max(m, Math.abs(x[j + k] || 0)); return y0 + h / 2 - (i % 2 ? -m : m) * h / 2 * 0.55; });
+  $('w1').setAttribute('d', wave(42, 416, 46, 116));
+  { const L = 8192, w = hann(L), f = new Float64Array(L); for (let i = 0; i < Math.min(L, N); i++) f[i] = x[i] * w[Math.floor(i * L / N)];
+    const m = fftMag(f), K = Math.round(4000 / (FS / L)), mx = Math.max(...m.slice(0, K));
+    $('sp1').setAttribute('d', path(200, i => 542 + i / 199 * 186, i => { const k = Math.floor(i / 200 * K); let v = 0; for (let q = 0; q < K / 200; q++) v = Math.max(v, m[k + q]); return 160 - Math.pow(v / mx, 0.6) * 108; })); }
+
+  // Step 2
+  const L2 = 512, W2 = hann(L2);
+  $('w2').setAttribute('d', wave(42, 676, 46, 106));
+  const set2 = p => {
+    const c = Math.round(p * (N - 1)), xc = 42 + p * 676, half = L2 / 2 / N * 676;
+    $('win').setAttribute('d', path(60, i => xc - half + i / 59 * 2 * half, i => 150 - W2[Math.min(L2 - 1, Math.floor(i / 59 * L2))] * 98));
+    $('w2in').setAttribute('d', wave(xc - half, 2 * half, 46, 106, Math.max(0, c - L2 / 2), Math.min(N, c + L2 / 2)));
+    $('drop').setAttribute('d', `M${xc.toFixed(1)} 158 V200`);
+    const m = fftMag(frame(c, L2, W2)), K = 128, mx = 60;
+    $('sp2').setAttribute('d', path(K + 1, k => 42 + k / K * 676, k => 334 - clamp(Math.pow(m[k] / mx, 0.7), 0, 1) * 100));
+    let pk = 1; for (let k = 2; k <= K; k++) if (m[k] > m[pk]) pk = k;
+    $('poso').textContent = (c / FS).toFixed(2) + ' 秒';
+    $('pk').textContent = '一番強い所：約 ' + Math.round(pk * FS / L2) + ' Hz';
+  };
+  $('pos').addEventListener('input', e => set2(+e.target.value)); set2(0.2);
+
+  // Spectrogram canvas
+  const rgb = name => { const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const h = v.replace('#', ''); return h.length === 6 ? [0, 2, 4].map(k => parseInt(h.slice(k, k + 2), 16)) : [128, 128, 128]; };
+  const spectro = (L, hop) => { const w = hann(L), cols = []; for (let c = 0; c < N; c += hop) cols.push(fftMag(frame(c, L, w))); return cols; };
+  const draw = (cv, cols, L, upto = cols.length, fmax = 4000) => {
+    const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, img = ctx.createImageData(W, H);
+    const c0 = rgb('--card'), c1 = rgb('--acc'), c2 = rgb('--foreground'), K = Math.round(L * fmax / FS);
+    let mx = 0; cols.forEach(m => { for (let k = 0; k <= K; k++) mx = Math.max(mx, m[k]); });
+    for (let X = 0; X < W; X++) {
+      const ci = Math.floor(X / W * cols.length), on = ci < upto;
+      for (let Y = 0; Y < H; Y++) {
+        const k = Math.floor((1 - Y / H) * K), p = (Y * W + X) * 4;
+        let v = on ? clamp(1 + 20 * Math.log10(cols[ci][k] / mx + 1e-9) / 60, 0, 1) : 0;
+        const [a, b, u] = v < 0.55 ? [c0, c1, v / 0.55] : [c1, c2, (v - 0.55) / 0.45];
+        for (let q = 0; q < 3; q++) img.data[p + q] = a[q] + (b[q] - a[q]) * u; img.data[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  };
+
+  // Step 3
+  const cols3 = spectro(512, 128), c3 = $('c3');
+  let timer = null;
+  const m3 = { play: $('b-play'), all: $('b-all') };
+  const show3 = n => { draw(c3, cols3, 512, n); $('r3').textContent = n >= cols3.length ? cols3.length + ' 列（窓 512 点、ずらし 128 点）' : n + ' / ' + cols3.length + ' 列'; };
+  const play = () => { clearInterval(timer); press(m3, 'play'); if (reduce) { show3(cols3.length); return; } let n = 0; timer = setInterval(() => { n += 2; show3(n); if (n >= cols3.length) { clearInterval(timer); press(m3, 'all'); } }, 40); };
+  m3.play.addEventListener('click', play);
+  m3.all.addEventListener('click', () => { clearInterval(timer); press(m3, 'all'); show3(cols3.length); });
+  show3(cols3.length);
+
+  // Step 4
+  const lens = [64, 128, 256, 512, 2048], c4 = $('c4'), cache = {};
+  const set4 = i => {
+    const L = lens[i], cols = cache[L] ??= spectro(L, Math.max(16, L / 8));
+    draw(c4, cols, L, cols.length, 2000);
+    $('wlo').textContent = L + ' 点（' + (L / 16) + ' ms）';
+    $('r4a').textContent = L <= 128 ? '短い窓：時間は細かい（カチッが細い線）。周波数は粗い（2つの音が1本に溶ける）'
+      : L >= 2048 ? '長い窓：周波数は細かい（2つの音が分かれる）。時間は粗い（カチッが横に広がる）'
+      : '中くらいの窓：どちらも中くらい';
+    $('r4b').textContent = 'ビンの間隔 ' + (FS / L).toFixed(1) + ' Hz（2つの音の差は 80 Hz）、窓の長さ ' + (L / 16) + ' ms';
+  };
+  $('wl').addEventListener('input', e => set4(+e.target.value)); set4(3);
+
+  // Step 5: overlapping windows
+  { const g = $('hops'); for (let k = 0; k < 7; k++) { const x0 = 60 + k * 64, y0 = 200 - (k % 4) * 34; const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', path(40, i => x0 + i / 39 * 256, i => y0 - Math.sin(Math.PI * i / 39) ** 2 * 30)); p.setAttribute('class', 'sl'); p.style.stroke = k === 0 ? 'var(--och)' : 'var(--acc)'; p.style.strokeWidth = k === 0 ? 3 : 2; g.appendChild(p); }
+    const t = document.createElementNS(ns, 'text'); t.setAttribute('x', 60); t.setAttribute('y', 62); t.setAttribute('class', 'ts'); t.textContent = 'オレンジ：1つの窓（512 点）。次の窓は 128 点右から始まる'; g.appendChild(t); }
+
+  // Step 6: phasor
+  const set6 = s => { const ang = -s * 2 * Math.PI * 0.9, r = 100, X = 200 + r * Math.cos(ang), Y = 170 + r * Math.sin(ang);
+    $('vec').setAttribute('x2', X.toFixed(1)); $('vec').setAttribute('y2', Y.toFixed(1)); $('vecd').setAttribute('cx', X.toFixed(1)); $('vecd').setAttribute('cy', Y.toFixed(1));
+    const a2 = Math.abs(ang); $('arc').setAttribute('d', a2 < 0.01 ? '' : `M240 170 A40 40 0 ${a2 > Math.PI ? 1 : 0} 0 ${(200 + 40 * Math.cos(ang)).toFixed(1)} ${(170 + 40 * Math.sin(ang)).toFixed(1)}`);
+    const ms = s * 0.9; $('pho').textContent = ms.toFixed(2) + ' ms';
+    $('phr').textContent = ms.toFixed(2) + ' ms ずらす → 向きが ' + Math.round(s * 324) + '° 回る（1000 Hz）'; };
+  $('ph').addEventListener('input', e => set6(+e.target.value)); set6(0);
+
+  // redraw canvases when the theme changes
+  new MutationObserver(() => { show3(cols3.length); set4(+$('wl').value); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  if (!reduce && 'IntersectionObserver' in window) {
+    const steps = [...document.querySelectorAll('.step')];
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); io.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); io.observe(st); } });
+  }
+})();
+</script>
