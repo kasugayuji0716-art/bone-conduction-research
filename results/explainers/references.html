@@ -1,0 +1,586 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>卒論の参考文献21件</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column. One card per reference: what it did, its main result, where the thesis cites it.
+   Colour: amber = prior work the thesis argues with, teal = a part the thesis uses, ink = a tool for evaluation or analysis. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.steps { display: grid; gap: 64px; margin-top: 64px; }
+.step { min-width: 0; scroll-margin-top: 24px; }
+.step h2 { display: flex; align-items: baseline; gap: 18px; margin: 0 0 6px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.2em; min-width: 1.6em; font-variant-numeric: tabular-nums; }
+.step[data-role="bg"] h2 .n { color: var(--och-t); }
+.step[data-role="tool"] h2 .n { color: var(--foreground); }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; min-width: 0; }
+.cap { color: var(--muted-foreground); font-size: 15.5px; line-height: 1.65; margin: 10px 4px 2px; }
+.cap b { color: var(--foreground); }
+a { color: var(--acc); font-weight: 700; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.toggle button:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* the map: one row per thesis section, one chip per reference */
+.map { display: grid; gap: 10px; padding: 18px; }
+.row { display: grid; grid-template-columns: 9.5em 1fr; gap: 12px; align-items: center; }
+.row .sec { font-weight: 800; font-size: 15px; }
+.row .sec small { display: block; font-weight: 500; color: var(--muted-foreground); font-size: 12.5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font: 700 14px var(--font); color: var(--foreground); border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px 4px 4px; background: var(--background); }
+.chip .d { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; font: 800 13px var(--font); color: var(--on-status); background: var(--acc); }
+.chip[data-role="bg"] .d { background: var(--och); }
+.chip[data-role="tool"] .d { background: var(--foreground); color: var(--card); }
+.chip:hover, .chip:focus-visible { border-color: var(--acc); outline: none; }
+.chip.dim { opacity: .28; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 0 18px 16px; color: var(--muted-foreground); font-size: 14px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 6px; } .map { padding: 14px; } }
+
+/* one reference */
+.meta { margin: 0 0 16px; color: var(--muted-foreground); font-size: 14px; line-height: 1.6; }
+.meta .ttl { color: var(--foreground); font-weight: 600; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.lab { font: 800 13px var(--font); letter-spacing: .04em; color: var(--muted-foreground); margin: 2px 4px 8px; }
+.pair svg { display: block; width: 100%; height: auto; }
+.use { margin-top: 14px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: start; }
+.use .where { font: 800 13px var(--font); color: var(--on-status); background: var(--acc); border-radius: 8px; padding: 4px 10px; white-space: nowrap; }
+.step[data-role="bg"] .use .where { background: var(--och); }
+.step[data-role="tool"] .use .where { background: var(--foreground); color: var(--card); }
+.use .why { font-size: 15.5px; line-height: 1.6; padding-top: 1px; }
+.unv { margin: 10px 4px 0; font-size: 14px; line-height: 1.6; color: var(--muted-foreground); }
+.badge { display: inline-block; font: 700 12.5px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); background: var(--bad); vertical-align: 1px; }
+@media (max-width: 520px) { .use { grid-template-columns: 1fr; } .use .where { justify-self: start; } .pair { grid-template-columns: 1fr; } }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2; fill: none; }
+.acc { fill: var(--acc); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); } .lnf { fill: var(--line); }
+.t { font: 700 14px var(--font); fill: var(--foreground); }
+.tb { font: 900 30px var(--font); fill: var(--foreground); }
+.ts { font: 500 12.5px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 14px var(--font); fill: var(--primary-foreground); }
+.tv { font: 700 13px var(--mono); fill: var(--foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.mk { fill: var(--foreground); }
+
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 12px; } .steps { gap: 52px; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>卒論の参考文献<br>21件を図で見る</h1>
+  <p class="lead">卒論で引いた21件を、1件ずつ<b>何をしたか</b>・<b>主な結果</b>・<b>卒論のどこで使ったか</b>の3つで見ます。番号は卒論の参考文献の番号です。</p>
+
+  <div class="steps" id="steps">
+    <section class="step" aria-labelledby="h0">
+      <h2 id="h0"><span class="n">0</span>どの節で、どれを引いたか</h2>
+      <div class="toggle" id="filter" role="group" aria-label="役割で絞る">
+        <button type="button" data-k="all" aria-pressed="true">すべて</button>
+        <button type="button" data-k="bg" aria-pressed="false">先行研究</button>
+        <button type="button" data-k="part" aria-pressed="false">使った部品</button>
+        <button type="button" data-k="tool" aria-pressed="false">評価・分析の道具</button>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="map" id="map"></div>
+        <div class="legend">
+          <span><i style="background:var(--och)"></i>先行研究：本稿の位置づけに使う</span>
+          <span><i style="background:var(--acc)"></i>使った部品：データ・モデル・損失</span>
+          <span><i style="background:var(--foreground)"></i>評価・分析の道具：認識器・字母・有声判定</span>
+        </div>
+      </div>
+      <p class="cap">番号を押すと、その文献の図へ移ります。同じ文献が複数の節に出ることがあります。</p>
+    </section>
+  </div>
+
+  <p class="foot">対象：<code>results/paper_asj7/main.tex</code> の <code>\cite</code> 21件（<code>refs.bib</code> にあって本文で引いていない3件は除く）。<br>
+  確かめ方：2026-12-10 に、各文献の原典（arXiv・出版社・ISCA・PMLR・JMLR・Unicode のページ、著者公開の PDF）を読み、数値は原典の表と本文から取った。書誌の巻・ページは Crossref でも照合した。[4] は Web で公開されていないため、講演論文集の PDF で確かめた。確かめられなかった点は各文献の下に「未確認」と書いた。</p>
+</div>
+</main>
+
+<script>
+(() => {
+// ---- data: one entry per reference, numbered as in the thesis (IEEEtran, order of first citation) ----
+// Every number here was read from the original source on 2026-12-10 (see the footer).
+const SECS = [
+  { id: '1', name: 'はじめに' },
+  { id: '2.1', name: '生成モデルによる復元' },
+  { id: '2.2', name: 'Whisper用SEと融合' },
+  { id: '2.4', name: '字母誤り率' },
+  { id: '2.5', name: '対照と成分の切り分け' },
+  { id: '3', name: '実験条件' },
+  { id: '5', name: '考察と限界' },
+];
+const REFS = [
+  { n: 1, short: 'TAPS', role: 'part',
+    title: 'TAPS：韓国語の喉マイクと気導マイクの対コーパス',
+    orig: 'Throat and Acoustic Paired Speech Dataset for Deep Learning-Based Speech Enhancement',
+    who: 'Kim, Song, Chung', venue: 'Scientific Data 13, 911 (2026)', url: 'https://arxiv.org/abs/2502.11478', urlText: 'arXiv:2502.11478',
+    flow: { top: '60話者 × 100発話を同時に収録', nodes: [
+      { t: '喉マイク', k: 'in', s: '加速度計\n8 kHz で収録' }, { t: 'SE 3種', k: 'm', s: 'Demucs・TSTNN\nSE-Conformer' }, { t: '気導に\n近い音', k: 'out', s: '目標は気導\nマイクの音' }] },
+    what: '韓国語の話者60名が、首の加速度計と口元のマイクで同時に読み上げた。train 40名・dev 10名・test 10名に分け、喉マイクの音を気導マイクの音に変える<b>SE 3種</b>を比べた。',
+    res: { dp: 1, head: 'Whisper-large-v3-turbo の CER（%）　短いほど良い', max: 90, items: [
+      { l: '喉マイクのまま', v: 84.4, bad: 1 }, { l: 'TSTNN', v: 32.0 }, { l: 'Demucs', v: 28.7 }, { l: 'SE-Conformer', v: 24.4, hl: 1 }, { l: '気導マイク', v: 5.5 }],
+      note: 'PESQ・STOI も SE-Conformer が最良（1.971・0.892）' },
+    result: '3種の SE はどれも CER を大きく下げ、<b>SE-Conformer</b> が最良だった。それでも気導マイクとの差は大きい。',
+    cite: [
+      { sec: '1', why: '喉マイク音声を Whisper-small でそのまま認識すると CER 0.447 になる、という出発点のデータ。' },
+      { sec: '2.2', why: '公開されている SE-Conformer の重みを「TAPS SE」と呼び、CE-SE の初期値にする。' },
+      { sec: '3', why: '話者独立の train・dev・test の分割と、喉マイクが 8 kHz で収録されたことの出典。' }] },
+
+  { n: 2, short: 'Whisper', role: 'part',
+    title: 'Whisper：68万時間の弱い教師で学習した認識器',
+    orig: 'Robust Speech Recognition via Large-Scale Weak Supervision',
+    who: 'Radford et al.', venue: 'ICML 2023（PMLR 202）', url: 'https://proceedings.mlr.press/v202/radford23a.html', urlText: 'PMLR',
+    flow: { nodes: [
+      { t: '音声', k: 'in', s: '対数メル' }, { t: 'Transformer', k: 'm', s: '符号化・復号' }, { t: 'テキスト', k: 'out', s: '多言語・翻訳' }] },
+    what: 'インターネットの音声と書き起こし<b>68万時間</b>で、多言語の認識と翻訳をまとめて学習した。評価データで追加学習せず、そのまま使う。',
+    res: { dp: 1, head: '13データセットの平均 WER（%）　短いほど良い', items: [
+      { l: 'wav2vec 2.0', v: 29.3, bad: 1 }, { l: 'Whisper large-v2', v: 12.8, hl: 1 }],
+      note: 'wav2vec 2.0 は LibriSpeech で学習。\nLibriSpeech clean では両方 2.7%' },
+    result: 'LibriSpeech では同じ誤り率でも、ほかのデータでは誤りが平均で<b>55%</b>少なかった。',
+    cite: [
+      { sec: '1', why: '喉マイク音声を Whisper-small でそのまま認識した CER を示す。' },
+      { sec: '2.2', why: 'CE-SE の損失を計算する、凍結した Whisper-small。' },
+      { sec: '3', why: '同じ形式の対数メルを入力とする認識器を「Whisper系」とまとめる基準。' }] },
+
+  { n: 3, short: 'Ochiai', role: 'bg',
+    title: 'SE の誤差を分けると、ASR を悪くするのはアーチファクト',
+    orig: 'Rethinking Processing Distortions: Disentangling the Impact of Speech Enhancement Errors on Speech Recognition Performance',
+    who: 'Ochiai et al.', venue: 'IEEE/ACM TASLP 32, 3589–3602 (2024)', url: 'https://arxiv.org/abs/2404.14860', urlText: 'arXiv:2404.14860',
+    flow: { top: '直交射影で誤差を分ける', nodes: [
+      { t: 'SE の出力', k: 'in' }, { t: '誤差を分解', k: 'm' }, { t: '3種の誤差', k: 'out', s: '干渉・雑音・\nアーチファクト' }] },
+    what: 'SE の出力の誤差を、<b>干渉・雑音・アーチファクト</b>の3つに分けた。それぞれの大きさを変えて、ASR の誤りへの効き方を測った。',
+    res: { dp: 1, head: 'WSJ CHiME（1話者）の WER（%）　短いほど良い', max: 18, items: [
+      { l: '処理なし', v: 15.9 }, { l: 'SE（SNR損失）', v: 16.6, bad: 1 }, { l: 'SE ＋ OA', v: 13.0, hl: 1 }, { l: 'AB-SDR 損失', v: 13.0, hl: 1 }],
+      note: 'OA：SE の出力に観測信号を少し足す後処理' },
+    result: '<b>アーチファクト</b>の誤差が ASR を最も悪くした。観測信号を足す OA や、アーチファクトを重く罰する損失で WER が下がった。',
+    cite: [
+      { sec: '1', why: 'SE は信号の品質を上げても、処理の歪みで ASR を悪くしうる、という背景。' }] },
+
+  { n: 4, short: '山中ら', role: 'bg',
+    title: '帯域拡張と声質変換で、喉マイクの CER は悪くなった',
+    orig: 'Zero-shot音声変換を用いた咽喉マイク音声の気導音復元に関する初期検討',
+    who: '山中 他', venue: '日本音響学会 2026年秋季研究発表会 1-Q-42, pp. 1587–1590', url: null, urlText: '講演論文集の PDF で確認（Web では非公開）',
+    flow: { nodes: [
+      { t: '咽喉マイク', k: 'in', s: 'TAPS・日本語' }, { t: '帯域拡張\n声質変換', k: 'm', s: 'Sidon・EBEN\nKanade・MioCodec' }, { t: '気導音に\n近い音', k: 'out' }] },
+    what: '帯域拡張（Sidon・EBEN）と zero-shot の声質変換（Kanade・MioCodec）で、咽喉マイク音声を気導音に近づけた。TAPS と日本語の小さな対コーパスで比べた。',
+    res: { dp: 3, head: 'TAPS の CER　短いほど良い', max: 0.8, items: [
+      { l: '処理なし', v: 0.233, hl: 1 }, { l: 'Sidon', v: 0.308 }, { l: 'EBEN（追加学習）', v: 0.546, bad: 1 }, { l: 'Kanade（追加学習）', v: 0.550, bad: 1 }, { l: 'MioCodec', v: 0.717, bad: 1 }],
+      note: 'CER の基準は正解テキストではなく、\n気導音の Whisper 書き起こし' },
+    result: 'MCD や MOS は良くなっても、CER は<b>どの処理でも処理なしより悪かった</b>。TAPS で追加学習したモデルでも悪化した。',
+    cite: [
+      { sec: '1', why: '喉マイクでも汎用の帯域拡張や声質変換が CER を悪くした、という先行例。' },
+      { sec: '5', why: '本稿と違う結果になった理由が事前学習の有無にあるかは確かめていない、と限界を述べる。' }] },
+
+  { n: 5, short: 'Hauret 2025', role: 'bg',
+    title: '喉マイクのリアルタイム強調と、Ku らのモデルとの比較',
+    orig: 'Real-Time Speech Enhancement in Noise for Throat Microphone Using Neural Audio Codec as Foundation Model',
+    who: 'Hauret, Joubaud, Bavu', venue: 'arXiv 2025', url: 'https://arxiv.org/abs/2508.02974', urlText: 'arXiv:2508.02974',
+    flow: { top: 'Ku らのモデル（Nemo）なども比べた', nodes: [
+      { t: '喉マイク', k: 'in', s: 'VibraVox' }, { t: 'Mimi を\n追加学習', k: 'm', s: '音声コーデック' }, { t: '強調した\n音声', k: 'out', s: 'リアルタイム' }] },
+    what: '音声コーデック <b>Mimi</b> を VibraVox の喉マイク音声で追加学習し、リアルタイムに強調するデモを作った。Ku らの復元モデル（表では Nemo）とも比べた。',
+    res: { dp: 1, head: 'VibraVox test の音素誤り率 PER（%）　短いほど良い', max: 55, items: [
+      { l: '喉マイクのまま', v: 50.8, bad: 1 }, { l: 'EBEN', v: 18.6 }, { l: 'Mimi', v: 15.1 }, { l: 'Nemo（Ku ら）', v: 7.6, hl: 1 }],
+      note: 'PER は気導マイク用の音素認識器1種で測った' },
+    result: 'PER は <b>Ku らのモデル</b>が最も低かった。STOI は Mimi が最も高かった。',
+    cite: [
+      { sec: '1', why: 'Ku らの事前学習済みモデルを喉マイクで追加学習すると誤りが減った例。評価が1種の認識器に限られることを、本稿の動機にした。' }],
+    unv: 'Nemo の追加学習の細部（使ったデータの量など）は本文に明記がなかった。' },
+
+  { n: 6, short: 'Ku 2025', role: 'part',
+    title: '隠した STFT を埋める、生成型の音声基盤モデル',
+    orig: 'Generative Speech Foundation Model Pretraining for High-Quality Speech Extraction and Restoration',
+    who: 'Ku et al.', venue: 'ICASSP 2025', url: 'https://arxiv.org/abs/2409.16117', urlText: 'arXiv:2409.16117',
+    flow: { top: '英語 約6万時間で事前学習', nodes: [
+      { t: '音声の\nSTFT', k: 'in', s: '70% を隠す' }, { t: 'Transformer\n24層', k: 'm', s: 'flow matching' }, { t: '隠した所\nを復元', k: 'out' }] },
+    what: '複素 STFT の一部を隠し、残りから復元する生成モデルを事前学習した。その後、雑音除去・帯域拡張・話者抽出などの課題ごとに追加学習した。',
+    res: { kind: 'nums', items: [
+      { v: '4.3億', l: 'パラメータ' }, { v: '5', l: 'Euler 法の\nステップ数' }, { v: '3.27', l: 'PESQ\nVoiceBank-DEMAND', hl: 1 }],
+      note: '1つの事前学習から、複数の復元の課題に追加学習する' },
+    result: 'Euler 法の<b>5ステップ</b>で生成する。雑音除去では PESQ 3.27 だった。',
+    cite: [
+      { sec: '1', why: '本稿もこの音声復元モデルを使う、と述べる。' },
+      { sec: '2.1', why: '24層・4.3億パラメータの事前学習済みモデルを、喉マイクの対データで適応する。生成の20ステップは本稿で決めた設定。' }] },
+
+  { n: 7, short: 'VibraVox', role: 'part',
+    title: 'VibraVox：体内伝導センサで録った仏語コーパス',
+    orig: 'Vibravox: A Dataset of French Speech Captured with Body-Conduction Audio Sensors',
+    who: 'Hauret et al.', venue: 'Speech Communication 172, 103238 (2025)', url: 'https://arxiv.org/abs/2407.11828', urlText: 'arXiv:2407.11828',
+    flow: { nodes: [
+      { t: '6つの\nセンサ', k: 'in', s: '喉・耳・額\n＋ヘッドセット' }, { t: '同時に\n読み上げ', k: 'm', s: '仏語' }, { t: '対データ', k: 'out', s: 'CC BY 4.0' }] },
+    what: '喉マイク・耳内マイク・額の加速度計など体内伝導センサ5種と、ヘッドセットの気導マイクで、フランス語の読み上げを同時に収録した。',
+    res: { kind: 'nums', items: [
+      { v: '188', l: '話者' }, { v: '45.6', l: '時間\n（センサごと）' }, { v: '48k', l: 'Hz で収録' }],
+      note: '強調・音素認識・話者照合の基準値も示した' },
+    result: '強調・音素認識・話者照合の基準値を示した。例えば強調の EBEN で、額のセンサの STOI が 0.731 から 0.855 に上がった。',
+    cite: [
+      { sec: '1', why: 'Hauret らが使った仏語のコーパスとして紹介する。' },
+      { sec: '3', why: '別の喉マイクとして、speech_clean の喉マイクとヘッドセットの組を使う。' }] },
+
+  { n: 8, short: 'Dissen', role: 'bg',
+    title: '凍結した Whisper の損失で、前段のネットワークを学習',
+    orig: 'Enhanced ASR Robustness to Packet Loss with a Front-End Adaptation Network',
+    who: 'Dissen et al.', venue: 'Interspeech 2024, 5008–5012', url: 'https://arxiv.org/abs/2406.18928', urlText: 'arXiv:2406.18928',
+    flow: { top: '損失 ＝ 0.1 × Whisper の CE ＋ 0.9 × L1', nodes: [
+      { t: '欠けた\nメル', k: 'in', s: 'パケット損失' }, { t: 'U-Net', k: 'm', s: 'これだけ学習' }, { t: 'Whisper', k: 'f', s: '凍結' }] },
+    what: '凍結した Whisper の前に小さな U-Net を置き、パケット損失で欠けたメルスペクトログラムを直す。U-Net は Whisper の交差エントロピーと L1 で学習する。',
+    res: { dp: 1, head: 'PLC Challenge の WER（%, Whisper base）　短いほど良い', max: 26, items: [
+      { l: 'そのまま', v: 24.0, bad: 1 }, { l: 'tPLCnet', v: 20.4 }, { l: 'この前段', v: 18.1, hl: 1 }],
+      note: 'Fleurs 仏語・損失30%：69.5 → 38.3' },
+    result: '損失のある音声で WER が下がった。損失のない音声では、わずかに悪くなった。',
+    cite: [
+      { sec: '1', why: '凍結した ASR の損失で前処理を学習する先行例。CE-SE と同じ考え方。' }] },
+
+  { n: 9, short: 'Shi 2024', role: 'bg',
+    title: '生成型と予測型の復号器を、拡散の途中で融合',
+    orig: 'Diffusion-Based Speech Enhancement with Joint Generative and Predictive Decoders',
+    who: 'Shi et al.', venue: 'ICASSP 2024, 12951–12955', url: 'https://arxiv.org/abs/2305.10734', urlText: 'arXiv:2305.10734',
+    flow: { top: '1つの符号化器から2つの復号器', nodes: [
+      { t: '雑音の\nある音声', k: 'in' }, { t: '共有の\n符号化器', k: 'm' }, { t: '生成型と\n予測型を融合', k: 'out', s: '逆拡散の\n最初と最後で' }] },
+    what: '1つの符号化器から、拡散モデルの復号器と予測型の復号器を出す。逆拡散の最初と最後のステップで、予測型の出力を混ぜる。',
+    res: { head: 'VoiceBank で PESQ 2.93 に届くステップ数　少ないほど良い', max: 32, items: [
+      { l: 'SGMSE+', v: 30, bad: 1 }, { l: '融合（GP-Unified）', v: 15, hl: 1 }],
+      note: '最終の PESQ は SGMSE+ 2.93、融合 2.97' },
+    result: '融合すると、同じ品質に必要な拡散のステップが<b>約半分</b>になった。',
+    cite: [
+      { sec: '1', why: '生成型と予測型の SE の出力を組み合わせる先行例。本稿の振幅の融合と近い考え方。' }] },
+
+  { n: 10, short: 'Flow Matching', role: 'part',
+    title: 'Flow Matching：雑音からデータへの速度を学ぶ',
+    orig: 'Flow Matching for Generative Modeling',
+    who: 'Lipman et al.', venue: 'ICLR 2023', url: 'https://arxiv.org/abs/2210.02747', urlText: 'arXiv:2210.02747',
+    flow: { top: '学習：決めた道の速度を回帰する', nodes: [
+      { t: '雑音', k: 'in', s: '標準正規分布' }, { t: '速度に\n沿って進む', k: 'm', s: 'ODE を解く' }, { t: 'データ', k: 'out' }] },
+    what: '雑音からデータへの道筋を決め、その速度（ベクトル場）をネットワークに回帰させる。学習の途中で ODE を解かずにすむ。',
+    res: { dp: 2, head: 'ImageNet 64×64 の FID　短いほど良い', max: 20, items: [
+      { l: '拡散（DDPM）', v: 17.36, bad: 1 }, { l: 'Flow Matching', v: 14.45, hl: 1 }],
+      note: '生成に必要な関数評価の回数：264 → 138' },
+    result: '最適輸送の<b>直線の道</b>を使うと、拡散モデルより少ない評価回数で良い画像ができた。',
+    cite: [
+      { sec: '2.1', why: '推論で、flow matching の ODE を Euler 法の20ステップで解いて生成する。' }] },
+
+  { n: 11, short: 'SE-Conformer', role: 'part',
+    title: 'SE-Conformer：波形のまま雑音を除く',
+    orig: 'SE-Conformer: Time-Domain Speech Enhancement Using Conformer',
+    who: 'Kim, Seo', venue: 'Interspeech 2021, 2736–2740', url: 'https://www.isca-archive.org/interspeech_2021/kim21h_interspeech.html', urlText: 'ISCA Archive',
+    flow: { nodes: [
+      { t: '雑音の\nある波形', k: 'in' }, { t: '畳み込み＋\nConformer', k: 'm', s: '時間領域' }, { t: '強調した\n波形', k: 'out' }] },
+    what: '波形をそのまま扱う符号化器と復号器のあいだに、<b>Conformer</b> を入れて雑音を除く。',
+    res: { dp: 2, head: 'VoiceBank-DEMAND の PESQ　長いほど良い', max: 3.5, items: [
+      { l: '雑音のまま', v: 1.97 }, { l: 'Demucs', v: 3.07 }, { l: 'SE-Conformer', v: 3.13, hl: 1 }],
+      note: '同じ位置に BLSTM（2.94）や\nTransformer（2.89）を入れるより良い' },
+    result: '時間領域の既存法 Demucs より PESQ が高かった。',
+    cite: [
+      { sec: '2.2', why: 'TAPS で公開された SE-Conformer を「TAPS SE」と呼び、CE-SE の初期値にする。' }] },
+
+  { n: 12, short: 'Parallel WaveGAN', role: 'part',
+    title: 'Parallel WaveGAN と多重解像度 STFT 損失',
+    orig: 'Parallel WaveGAN: A fast waveform generation model based on generative adversarial networks with multi-resolution spectrogram',
+    who: 'Yamamoto, Song, Kim', venue: 'ICASSP 2020, 6199–6203', url: 'https://arxiv.org/abs/1910.11480', urlText: 'arXiv:1910.11480',
+    flow: { nodes: [
+      { t: '生成した\n波形', k: 'in' }, { t: '3種の窓で\nSTFT', k: 'm', s: 'FFT 512・\n1024・2048' }, { t: '振幅を\n比べる', k: 'out', s: 'SC ＋\n対数振幅 L1' }] },
+    what: 'GAN で波形を作るボコーダ。学習を安定させるため、解像度の違う3つの STFT で振幅のずれを測る損失を足した。',
+    res: { dp: 2, head: '自然さの MOS（5段階）　長いほど良い', max: 5, items: [
+      { l: 'STFT 損失1つ', v: 1.36, bad: 1 }, { l: '多重解像度', v: 4.06, hl: 1 }, { l: '録音そのもの', v: 4.46 }],
+      note: '実時間の約28倍の速さで生成（パラメータ 144万）' },
+    result: 'STFT の解像度を3つにすると、自然さが<b>大きく上がった</b>。',
+    cite: [
+      { sec: '2.2', why: '再構成損失の多重解像度 STFT 損失（spectral convergence と対数振幅の L1）の出典。' }] },
+
+  { n: 13, short: 'Unicode', role: 'tool',
+    title: 'ハングルの音節を、割り算で字母に分ける',
+    orig: 'The Unicode Standard, Version 16.0.0, Sec. 3.12 Conjoining Jamo Behavior',
+    who: 'The Unicode Consortium', venue: '2024', url: 'https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-3/', urlText: 'unicode.org 3章',
+    flow: { nodes: [
+      { t: '한', k: 'in', s: 'U+D55C' }, { t: '割り算と\n余り', k: 'm', s: '588 と 28 で割る' }, { t: 'ㅎ ㅏ ㄴ', k: 'out', s: '初声・中声・終声' }] },
+    what: '規格の <b>3.12 節</b>。ハングルの音節の符号位置から、初声・中声・終声の字母を計算で取り出す手順を定める。',
+    res: { kind: 'nums', items: [
+      { v: '19', l: '初声' }, { v: '21', l: '中声' }, { v: '28', l: '終声\n（なしを含む）' }],
+      note: '19 × 21 × 28 ＝ 11,172 音節' },
+    result: '符号位置から AC00 を引き、588 で割った商が初声、余りを 28 で割った商と余りが中声と終声になる。',
+    cite: [
+      { sec: '2.4', why: '字母誤り率を数えるため、ハングルの音節を字母に分ける。' }] },
+
+  { n: 14, short: 'Shin ら', role: 'tool',
+    title: 'The Sounds of Korean：韓国語の音声学の教科書',
+    orig: 'The Sounds of Korean',
+    who: 'Shin, Kiaer, Cha', venue: 'Cambridge University Press, 2013', url: 'https://www.cambridge.org/core/books/sounds-of-korean/02C80FC4D28C6599F2AA62D27B9FB2C8', urlText: 'Cambridge Core',
+    flow: { nodes: [
+      { t: '韓国語の\n音', k: 'in' }, { t: '子音・母音\nの分類', k: 'm', s: '4・5章' }, { t: '音韻規則', k: 'out', s: '8・9章' }] },
+    what: '英語話者に向けた、韓国語の音声学と音韻論の教科書。子音を調音方法と発声の型で分け、音韻規則を章ごとに説明する。',
+    res: { kind: 'nums', items: [
+      { v: '4章', l: '子音\n（平音・激音・濃音）' }, { v: '8章', l: '鼻音化・激音化\nなどの規則' }],
+      note: '教科書なので、実験の結果はない' },
+    result: '8章に、阻害音の鼻音化や激音化（aspiration）などの規則がある。',
+    cite: [
+      { sec: '2.4', why: '綴りと発音が一対一でないこと（鼻音化・激音化）と、字母を母音・鼻音・平音・激音・摩擦音に分ける区分の出典。' }],
+    unv: '目次で確かめた。本文の分類の細部は読んでいない。' },
+
+  { n: 15, short: 'WavLM', role: 'part',
+    title: 'WavLM：雑音を重ねて学ぶ自己教師あり表現',
+    orig: 'WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing',
+    who: 'Chen et al.', venue: 'IEEE JSTSP 16(6), 1505–1518 (2022)', url: 'https://arxiv.org/abs/2110.13900', urlText: 'arXiv:2110.13900',
+    flow: { nodes: [
+      { t: '重ねた\n音声', k: 'in', s: '雑音・別の話者' }, { t: '隠して\n予測', k: 'm', s: '＋雑音除去' }, { t: '汎用の\n音声表現', k: 'out' }] },
+    what: 'わざと雑音や別の話者の声を重ねた音声で、隠した区間の内容を予測させる自己教師あり学習。内容・話者・雑音の課題をまとめて扱える表現を作る。',
+    res: { kind: 'nums', items: [
+      { v: '24', l: '層（Large）' }, { v: '3.2億', l: 'パラメータ' }, { v: '9.4万', l: '時間で\n事前学習' }],
+      note: 'SUPERB ベンチマークで最高水準と報告' },
+    result: 'WavLM Large は 24層・約3.2億パラメータ。SUPERB の課題で最高水準だった。',
+    cite: [
+      { sec: '2.5', why: '対照の SE「SSL-MSE」の損失に、WavLM-Large の全層の表現を使う。' }] },
+
+  { n: 16, short: 'Sato 2025', role: 'part',
+    title: 'SSL の表現の誤差で、汎用の SE を学習',
+    orig: 'Generic Speech Enhancement with Self-Supervised Representation Space Loss',
+    who: 'Sato et al.', venue: 'Frontiers in Signal Processing 5 (2025)', url: 'https://doi.org/10.3389/frsip.2025.1587969', urlText: 'doi:10.3389/frsip.2025.1587969',
+    flow: { nodes: [
+      { t: 'SE の出力\nと正解', k: 'in' }, { t: 'WavLM', k: 'f', s: '凍結' }, { t: '表現の\nMSE', k: 'out', s: '後半の層の\n重み付き平均' }] },
+    what: 'SE の出力と正解の音声を凍結した SSL モデルに通し、表現の二乗誤差を損失にする。特定の課題に合わせない、汎用の SE を目指した。',
+    res: { dp: 1, head: '下流の ASR の WER（%）　短いほど良い', max: 18, items: [
+      { l: '処理なし', v: 17.1 }, { l: 'SNR 損失の SE', v: 14.6 }, { l: 'SSL-MSE', v: 11.3, hl: 1 }],
+      note: 'Whisper-medium では 処理なし 9.3、SSL-MSE 9.6' },
+    result: 'ASR・話者照合・意図の分類のどれも、SNR 損失の SE より良くなった。Whisper-medium では処理なしを上回らなかった。',
+    cite: [
+      { sec: '2.5', why: 'SSL-MSE の損失の参考にした。本稿は全層の単純な平均で、後半の層の重み付き平均を使う原典とは異なる。' }] },
+
+  { n: 17, short: 'pYIN', role: 'tool',
+    title: 'pYIN：しきい値を確率にした基本周波数推定',
+    orig: 'pYIN: A fundamental frequency estimator using probabilistic threshold distributions',
+    who: 'Mauch, Dixon', venue: 'ICASSP 2014, 659–663', url: 'https://webspace.eecs.qmul.ac.uk/s.e.dixon/pub/2014/MauchDixon-PYIN-ICASSP2014.pdf', urlText: '著者公開 PDF',
+    flow: { nodes: [
+      { t: 'YIN', k: 'in', s: 'しきい値は1つ' }, { t: 'しきい値を\n分布にする', k: 'm', s: '複数の候補' }, { t: 'HMM で\nつなぐ', k: 'out', s: '有声・無声も' }] },
+    what: '基本周波数推定法 YIN のしきい値を1つに決めず、確率分布にして複数の候補を出す。候補を HMM でなめらかにつなぎ、有声か無声かも決める。',
+    res: { dp: 3, head: '1半音以内で正しいフレームの割合（中央値）', max: 1.2, items: [
+      { l: 'YIN', v: 0.951, txt: '0.951 未満' }, { l: 'pYIN', v: 0.984, hl: 1 }],
+      note: '合成した歌声 30時間以上で評価' },
+    result: 'YIN のどの設定より、正しく推定できたフレームの割合が高かった。',
+    cite: [
+      { sec: '2.5', why: '気導マイク音声の有声判定に使う。推定有声フレームとの一致率（0.88）や、スペクトル傾斜を測る区間を決める。' }] },
+
+  { n: 18, short: 'Qwen3-ASR', role: 'tool',
+    title: 'Qwen3-ASR：言語モデルにつないだ認識器',
+    orig: 'Qwen3-ASR Technical Report',
+    who: 'Shi et al.', venue: 'arXiv 2026', url: 'https://arxiv.org/abs/2601.21337', urlText: 'arXiv:2601.21337',
+    flow: { nodes: [
+      { t: 'Fbank\n128次元', k: 'in', s: 'Whisper と同じ\n特徴抽出' }, { t: 'AuT\n符号化器', k: 'm' }, { t: 'Qwen3', k: 'm', s: '1.7B・0.6B' }] },
+    what: '音声の符号化器 AuT と大規模言語モデル Qwen3 をつないだ認識器。52の言語と方言に対応し、言語の判定もする。',
+    res: { dp: 2, head: 'WenetSpeech meeting の CER（%）　短いほど良い', max: 20, items: [
+      { l: 'Whisper-large-v3', v: 19.11, bad: 1 }, { l: 'Qwen3-ASR-1.7B', v: 5.88, hl: 1 }],
+      note: 'LibriSpeech clean では Whisper-large-v3 が\nわずかに良い（1.51 対 1.63）' },
+    result: '中国語の会議音声などで、Whisper-large-v3 より誤りが<b>大幅に少ない</b>。',
+    cite: [
+      { sec: '3', why: 'Whisper と同じ形式の対数メルを入力とする「Whisper系」の1つとして評価に使う。' }] },
+
+  { n: 19, short: 'MMS', role: 'tool',
+    title: 'MMS：1,000を超える言語の音声認識',
+    orig: 'Scaling Speech Technology to 1,000+ Languages',
+    who: 'Pratap et al.', venue: 'JMLR 25(97), 1–52 (2024)', url: 'https://jmlr.org/papers/v25/23-1318.html', urlText: 'JMLR',
+    flow: { nodes: [
+      { t: '波形', k: 'in' }, { t: 'wav2vec 2.0\n＋アダプタ', k: 'm', s: '言語ごとに\n約200万パラメータ' }, { t: 'CTC で\n文字列', k: 'out', s: '1,107 言語' }] },
+    what: '宗教文書の朗読などを集め、1,406言語で wav2vec 2.0 を事前学習した。言語ごとの小さな<b>アダプタ</b>で、1,107言語を認識する。',
+    res: { dp: 1, head: 'FLEURS 54言語の平均 WER（%）　短いほど良い', max: 48, items: [
+      { l: 'Whisper large-v2', v: 44.3, bad: 1 }, { l: 'MMS', v: 18.7, hl: 1 }],
+      note: '言語識別は 4,017 言語' },
+    result: 'FLEURS の 54言語で、WER が Whisper large-v2 の<b>半分以下</b>だった。',
+    cite: [
+      { sec: '3', why: '系統の異なる認識器の1つ。韓国語のアダプタを付けた、波形入力・CTC の認識器として使う。' }] },
+
+  { n: 20, short: 'Zipformer', role: 'tool',
+    title: 'Zipformer：途中で時間を粗くする速い符号化器',
+    orig: 'Zipformer: A Faster and Better Encoder for Automatic Speech Recognition',
+    who: 'Yao et al.', venue: 'ICLR 2024', url: 'https://arxiv.org/abs/2310.11230', urlText: 'arXiv:2310.11230',
+    flow: { nodes: [
+      { t: 'Fbank\n80次元', k: 'in' }, { t: 'Zipformer', k: 'm', s: '中ほどの層ほど\nフレームを粗く' }, { t: 'transducer\nで文字列', k: 'out' }] },
+    what: 'U-Net のように、中ほどの層ほど時間の解像度を下げる ASR の符号化器。正規化 BiasNorm、活性化関数 Swoosh、最適化法 ScaledAdam も提案した。',
+    res: { dp: 2, head: 'LibriSpeech test-other の WER（%）　短いほど良い', max: 6, items: [
+      { l: 'Conformer-L', v: 5.55, bad: 1 }, { l: 'Zipformer-L', v: 4.63, hl: 1 }],
+      note: '符号化器の計算量は Conformer-L の約 37%' },
+    result: 'Conformer より誤りが少なく、計算量は半分以下だった。',
+    cite: [
+      { sec: '3', why: '系統の異なる認識器の1つ。韓国語 KsponSpeech で学習された公開の transducer モデルを使う。' }] },
+
+  { n: 21, short: 'XLSR', role: 'tool',
+    title: 'XLSR：多言語の音声だけで wav2vec 2.0 を事前学習',
+    orig: 'Unsupervised Cross-Lingual Representation Learning for Speech Recognition',
+    who: 'Conneau et al.', venue: 'Interspeech 2021, 2426–2430', url: 'https://arxiv.org/abs/2006.13979', urlText: 'arXiv:2006.13979',
+    flow: { nodes: [
+      { t: '53言語の\n波形', k: 'in', s: '5.6万時間' }, { t: 'wav2vec 2.0', k: 'm', s: '量子化を\n言語間で共有' }, { t: 'XLSR-53', k: 'out', s: '言語ごとに FT' }] },
+    what: '書き起こしのない多言語の音声で wav2vec 2.0 を事前学習し、言語ごとに少量の書き起こしで追加学習する。53言語版を <b>XLSR-53</b> として公開した。',
+    res: { dp: 1, head: 'CommonVoice 10言語の平均 PER（%）\n各言語 FT 1時間・短いほど良い', max: 48, items: [
+      { l: 'm-CPC', v: 44.5, bad: 1 }, { l: '単言語で事前学習', v: 26.7 }, { l: 'XLSR-53', v: 7.6, hl: 1 }] },
+    result: '各言語1時間の FT でも、XLSR-53 の PER は m-CPC の<b>約6分の1</b>だった。',
+    cite: [
+      { sec: '3', why: '系統の異なる認識器の1つ。XLSR-53 を韓国語で FT した公開モデルを使う。' }] },
+];
+
+// ---- rendering: everything below draws from REFS and SECS ----
+const NS = 'http://www.w3.org/2000/svg';
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, parent, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const h = (tag, attrs, parent, html) => {
+  const e = document.createElement(tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (html != null) e.innerHTML = html;
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const ROLE = { bg: '先行研究', part: '使った部品', tool: '評価・分析の道具' };
+
+// "What it did": a row of up to 4 boxes joined by arrows, with a note under each box.
+// Node kinds: in = what goes in, m = the model or method (filled), out = what comes out, f = frozen (dashed).
+function drawFlow(svg, flow) {
+  const W = 360, n = flow.nodes.length, gap = 26, pad = 8;
+  const bw = (W - 2 * pad - gap * (n - 1)) / n, y = flow.top ? 46 : 12, bh = 62;
+  const subLines = Math.max(0, ...flow.nodes.map(nd => nd.s ? nd.s.split('\n').length : 0));
+  flow.nodes.forEach((nd, i) => {
+    const x = pad + i * (bw + gap);
+    const k = nd.k || 'm';
+    const r = el('rect', { x, y, width: bw, height: bh, rx: 10 }, svg);
+    r.setAttribute('class', 's');
+    if (k === 'm') r.setAttribute('style', 'fill:var(--primary)');
+    if (k === 'out') r.setAttribute('style', 'stroke:var(--acc)');
+    if (k === 'f') r.setAttribute('style', 'stroke-dasharray:6 5');
+    const lines = nd.t.split('\n');
+    lines.forEach((ln, j) => el('text', { x: x + bw / 2, y: y + bh / 2 + 5 + (j - (lines.length - 1) / 2) * 18, 'text-anchor': 'middle', class: k === 'm' ? 'tw' : 't' }, svg, ln));
+    if (nd.s) nd.s.split('\n').forEach((ln, j) => el('text', { x: x + bw / 2, y: y + bh + 22 + j * 17, 'text-anchor': 'middle', class: 'ts' }, svg, ln));
+    if (i < n - 1) el('path', { d: `M${x + bw + 3} ${y + bh / 2} H${x + bw + gap - 4}`, class: 'ar' }, svg);
+  });
+  if (flow.top) el('text', { x: W / 2, y: 24, 'text-anchor': 'middle', class: 'ts' }, svg, flow.top);
+  svg.setAttribute('viewBox', `0 0 ${W} ${y + bh + subLines * 17 + (subLines ? 14 : 8)}`);
+}
+
+// "Main result": horizontal bars (one number each) or up to 3 big numbers.
+function drawResult(svg, res) {
+  const W = 360;
+  if (res.kind === 'nums') {
+    const n = res.items.length, cw = W / n;
+    res.items.forEach((it, i) => {
+      const cx = cw * i + cw / 2;
+      el('text', { x: cx, y: 64, 'text-anchor': 'middle', class: 'tb', style: it.hl ? 'fill:var(--acc)' : '' }, svg, it.v);
+      it.l.split('\n').forEach((ln, j) => el('text', { x: cx, y: 92 + j * 17, 'text-anchor': 'middle', class: 'ts' }, svg, ln));
+    });
+    const nl = res.note ? res.note.split('\n') : [];
+    nl.forEach((ln, j) => el('text', { x: W / 2, y: 150 + j * 17, 'text-anchor': 'middle', class: 'ts' }, svg, ln));
+    svg.setAttribute('viewBox', `0 0 ${W} ${nl.length ? 148 + nl.length * 17 : 136}`);
+    return;
+  }
+  const hl = res.head ? res.head.split('\n') : [];
+  const lx = 128, bx = 134, bwMax = 168, rh = 30, top = hl.length ? 16 + hl.length * 17 : 10;
+  const max = res.max || Math.max(...res.items.map(i => i.v));
+  hl.forEach((ln, j) => el('text', { x: 4, y: 18 + j * 17, class: 'ts' }, svg, ln));
+  res.items.forEach((it, i) => {
+    const y = top + i * rh;
+    el('text', { x: lx, y: y + 16, 'text-anchor': 'end', class: 't', style: 'font-size:13px' }, svg, it.l);
+    el('rect', { x: bx, y: y + 3, width: Math.max(2, it.v / max * bwMax), height: 18, rx: 4, class: it.hl ? 'acc' : it.bad ? 'och' : 'lnf' }, svg);
+    el('text', { x: bx + Math.max(2, it.v / max * bwMax) + 6, y: y + 17, class: 'tv' }, svg, it.txt || (res.dp != null ? it.v.toFixed(res.dp) : String(it.v)));
+  });
+  const bottom = top + res.items.length * rh;
+  const nl = res.note ? res.note.split('\n') : [];
+  nl.forEach((ln, j) => el('text', { x: 4, y: bottom + 18 + j * 17, class: 'ts' }, svg, ln));
+  svg.setAttribute('viewBox', `0 0 ${W} ${bottom + (nl.length ? 10 + nl.length * 17 : 6)}`);
+}
+
+// the map
+const map = $('map');
+SECS.forEach(sec => {
+  const refs = REFS.filter(r => r.cite.some(c => c.sec === sec.id));
+  if (!refs.length) return;
+  const row = h('div', { class: 'row' }, map);
+  h('div', { class: 'sec' }, row, `${sec.id} <small>${sec.name}</small>`);
+  const chips = h('div', { class: 'chips' }, row);
+  refs.forEach(r => h('a', { class: 'chip', href: '#r' + r.n, 'data-role': r.role }, chips, `<span class="d">${r.n}</span>${r.short}`));
+});
+
+// the cards
+const steps = $('steps');
+REFS.forEach(r => {
+  const s = h('section', { class: 'step', id: 'r' + r.n, 'data-role': r.role, 'aria-labelledby': 'h' + r.n }, steps);
+  h('h2', { id: 'h' + r.n }, s, `<span class="n">[${r.n}]</span>${r.title}`);
+  h('p', { class: 'meta' }, s, `<span class="ttl">${r.orig}</span><br>${r.who} · ${r.venue} · ${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">${r.urlText}</a>` : r.urlText}`);
+  const pair = h('div', { class: 'pair' }, s);
+  const f1 = h('figure', { class: 'card', style: 'margin:0' }, pair);
+  h('figcaption', { class: 'lab' }, f1, '何をしたか');
+  const s1 = el('svg', { role: 'img', 'aria-label': r.what.replace(/<[^>]+>/g, '') }, f1);
+  drawFlow(s1, r.flow);
+  h('p', { class: 'cap' }, f1, r.what);
+  const f2 = h('figure', { class: 'card', style: 'margin:0' }, pair);
+  h('figcaption', { class: 'lab' }, f2, '主な結果');
+  const s2 = el('svg', { role: 'img', 'aria-label': r.result.replace(/<[^>]+>/g, '') }, f2);
+  drawResult(s2, r.res);
+  h('p', { class: 'cap' }, f2, r.result);
+  const use = h('div', { class: 'use card' }, s);
+  r.cite.forEach(c => {
+    const sec = SECS.find(x => x.id === c.sec);
+    h('span', { class: 'where' }, use, `${c.sec} ${sec.name}`);
+    h('span', { class: 'why' }, use, c.why);
+  });
+  if (r.unv) h('p', { class: 'unv' }, s, `<span class="badge">未確認</span>${r.unv}`);
+});
+
+// filter by role
+const btns = [...document.querySelectorAll('#filter button')];
+btns.forEach(b => b.addEventListener('click', () => {
+  btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  const k = b.dataset.k;
+  REFS.forEach(r => { $('r' + r.n).hidden = !(k === 'all' || r.role === k); });
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('dim', !(k === 'all' || c.dataset.role === k)));
+}));
+
+// steps fade in when they scroll into view (skipped for reduced motion)
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); io.unobserve(e.target); } }), { threshold: 0.08 });
+  document.querySelectorAll('.step').forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); io.observe(st); } });
+}
+})();
+</script>
