@@ -1,0 +1,430 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ケプストラムの基本</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the SE output, amber = the air-mic target, ink = any sound. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.cap a { color: var(--acc); font-weight: 700; text-underline-offset: 3px; }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.slide { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 18px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; width: fit-content; max-width: 100%; }
+.slide label { font: 700 14px var(--font); }
+.slide input[type="range"] { width: min(300px, 60vw); accent-color: var(--acc); }
+.slide input[type="range"]:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); border-radius: 8px; }
+.slide output { font: 500 14px var(--mono); min-width: 6.5em; }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>ケプストラムって<br>そもそも何？</h1>
+  <p class="lead">声のスペクトルには、<b class="se">ゆっくりした山と谷</b>（口やのどの形）と、<b>細かく速いギザギザ</b>（声の高さ）が重なっています。<b>ケプストラム</b>は、この2つを「うねりの速さ」で分ける道具です。音の初歩から順に見ていきます。</p>
+
+  <div class="steps">
+
+  <section class="step" aria-labelledby="b1">
+    <h2 id="b1"><span class="n">1</span>フーリエ変換は、形を「波の速さ」ごとに分ける</h2>
+    <div class="toggle" role="group" aria-label="見るもの">
+      <button type="button" id="f-sum" aria-pressed="true">足した形</button>
+      <button type="button" id="f-parts" aria-pressed="false">2つの波に分ける</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 360" role="img" aria-label="ゆっくりした波と速い波を足した形。フーリエ変換すると、2つの速さのところに棒が立つ">
+        <text x="40" y="30" class="t">形（横軸は時間）</text>
+        <rect x="40" y="44" width="440" height="150" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="f-p-sum" class="sl" style="stroke-width:2.5"/>
+        <path id="f-p-slow" class="sl" style="stroke:var(--acc);stroke-width:3;opacity:0"/>
+        <path id="f-p-fast" class="sl" style="stroke:var(--och);stroke-width:2.5;opacity:0"/>
+        <text x="480" y="214" text-anchor="end" class="ts">時間 →</text>
+        <path d="M494 119 H544" class="ar"/>
+        <text x="519" y="106" text-anchor="middle" class="ts">フーリエ</text>
+        <text x="519" y="142" text-anchor="middle" class="ts">変換</text>
+        <text x="560" y="30" class="t">どの速さが、どれだけ</text>
+        <line x1="560" y1="194" x2="730" y2="194" class="ln"/>
+        <rect x="592" y="84" width="22" height="110" rx="3" class="acc"/>
+        <rect x="682" y="139" width="22" height="55" rx="3" class="och"/>
+        <text x="603" y="214" text-anchor="middle" class="ts">ゆっくり</text>
+        <text x="693" y="214" text-anchor="middle" class="ts">速い</text>
+        <text x="730" y="236" text-anchor="end" class="ts">波の速さ →</text>
+        <rect x="40" y="262" width="690" height="80" rx="12" class="lavf"/>
+        <text x="56" y="292" class="t">どんな形も、速さの違う波の足し算で書ける。</text>
+        <text x="56" y="320" class="ts" style="fill:var(--foreground)">フーリエ変換は「どの速さの波が、どれだけ入っているか」を数える。棒の高さがその量。</text>
+      </svg>
+    </div>
+    <p class="cap">ボタンで切り替えてください。複雑に見える形も、<b>ゆっくりした波</b>と<b>速い波</b>の足し算です。音の波形をこれで分けたものが<b>スペクトル</b>です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="b2">
+    <h2 id="b2"><span class="n">2</span>声のスペクトルは、2つの模様の重なり</h2>
+    <div class="slide">
+      <label for="f0a">声の高さ</label>
+      <input type="range" id="f0a" min="120" max="300" step="10" value="250">
+      <output id="f0ao" for="f0a">250 Hz</output>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 380" role="img" aria-label="声のスペクトル。声道が作るゆっくりした山と谷の中に、声帯が作る等間隔の細い倍音が並ぶ。声の高さを変えると倍音の間隔が変わり、山と谷は変わらない">
+        <text x="100" y="30" text-anchor="end" class="ts">強さ</text>
+        <rect x="110" y="40" width="620" height="200" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="v-lin" class="sl" style="stroke-width:1.6"/>
+        <path id="v-env" class="sl" style="stroke:var(--acc);stroke-width:3;stroke-dasharray:8 6"/>
+        <text x="113" y="258" text-anchor="middle" class="tm">0</text>
+        <text x="420" y="258" text-anchor="middle" class="tm">4 kHz</text>
+        <text x="728" y="258" text-anchor="middle" class="tm">8 kHz</text>
+        <text x="730" y="276" text-anchor="end" class="ts">周波数 →</text>
+        <rect x="40" y="290" width="330" height="76" rx="12" class="lavf"/>
+        <text x="56" y="318" class="t" style="fill:var(--acc)">点線：ゆっくりした山と谷</text>
+        <text x="56" y="344" class="ts" style="fill:var(--foreground)">口とのどの形（声道）。母音の種類を表す。</text>
+        <rect x="390" y="290" width="340" height="76" rx="12" class="lavf"/>
+        <text x="406" y="318" class="t">細い線：等間隔のギザギザ</text>
+        <text id="v-read" x="406" y="344" class="ts" style="fill:var(--foreground)"></text>
+      </svg>
+    </div>
+    <p class="cap">声帯が一定の間隔で振動すると、声の高さの整数倍に<b>倍音</b>が並びます。その強さを、口とのどの共鳴（<b>声道</b>）が山と谷で変えます。スライダーで声の高さを変えると、ギザギザの間隔だけが変わり、<b>山と谷はそのまま</b>です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="b3">
+    <h2 id="b3"><span class="n">3</span>対数をとると、掛け算が足し算になる</h2>
+    <div class="toggle" role="group" aria-label="目盛り">
+      <button type="button" id="l-lin" aria-pressed="false">普通の目盛り</button>
+      <button type="button" id="l-log" aria-pressed="true">対数の目盛り</button>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 420" role="img" aria-label="声のスペクトルは、声道の山と谷と、倍音のギザギザの掛け算。対数をとると、2つの曲線の足し算になる">
+        <text x="100" y="30" text-anchor="end" class="ts" id="l-unit">対数</text>
+        <rect x="110" y="40" width="620" height="150" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="l-all" class="sl" style="stroke-width:1.8"/>
+        <text x="100" y="120" text-anchor="end" class="t">声</text>
+        <text x="420" y="218" text-anchor="middle" class="tb" id="l-op">＝</text>
+        <rect x="110" y="232" width="300" height="100" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="l-env" class="sl" style="stroke:var(--acc);stroke-width:3"/>
+        <text x="260" y="352" text-anchor="middle" class="t" style="fill:var(--acc)">山と谷（声道）</text>
+        <text x="420" y="290" text-anchor="middle" class="tb" id="l-op2">＋</text>
+        <rect x="430" y="232" width="300" height="100" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="l-comb" class="sl" style="stroke-width:1.6"/>
+        <text x="580" y="352" text-anchor="middle" class="t">ギザギザ（声帯）</text>
+        <text id="l-read" x="40" y="398" class="t"></text>
+      </svg>
+    </div>
+    <p class="cap">実際の声では、2つの模様は<b>掛け算</b>で重なります（声帯の音を、声道が何倍にするか）。対数には log(A×B) = log A + log B という性質があるので、対数の目盛りで見ると<b>足し算</b>になります。足し算なら、手順1のフーリエ変換で分けられます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="b4">
+    <h2 id="b4"><span class="n">4</span>その曲線を、もう一度フーリエ変換する</h2>
+    <div class="slide">
+      <label for="f0b">声の高さ</label>
+      <input type="range" id="f0b" min="120" max="300" step="10" value="250">
+      <output id="f0bo" for="f0b">250 Hz</output>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 450" role="img" aria-label="対数スペクトルを1本の曲線として、もう一度フーリエ変換したものがケプストラム。左端の棒がゆっくりした山と谷、離れたところに立つ棒がギザギザ。その位置は声の高さで動く">
+        <text x="100" y="30" text-anchor="end" class="ts">対数</text>
+        <rect x="110" y="40" width="620" height="120" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="c-log" class="sl" style="stroke-width:1.6"/>
+        <text x="113" y="178" text-anchor="middle" class="tm">0</text>
+        <text x="728" y="178" text-anchor="middle" class="tm">8 kHz</text>
+        <text x="420" y="178" text-anchor="middle" class="ts">これを「ただの曲線」として見る</text>
+        <path d="M420 190 V222" class="ar"/>
+        <text x="432" y="212" class="ts">フーリエ変換（うねりの速さごとに分ける）</text>
+        <text x="100" y="296" text-anchor="end" class="t">ケプスト</text>
+        <text x="100" y="316" text-anchor="end" class="t">ラム</text>
+        <g id="c-bars"></g>
+        <line x1="110" y1="350" x2="730" y2="350" class="ln"/>
+        <text x="113" y="370" text-anchor="middle" class="tm">0</text>
+        <text x="730" y="370" text-anchor="end" class="tm">10 ms</text>
+        <text x="730" y="390" text-anchor="end" class="ts">ケフレンシー（うねりの速さ。単位は時間）→</text>
+        <text x="110" y="414" class="t" style="fill:var(--acc)">左端：ゆっくりうねる成分＝山と谷（包絡）</text>
+        <text id="c-read" x="110" y="440" class="t" style="fill:var(--och-t)"></text>
+      </svg>
+    </div>
+    <p class="cap">対数スペクトルを1本の曲線と考えて、もう一度フーリエ変換します。これが<b>ケプストラム</b>です。<b>ゆっくりうねる</b>山と谷は左端に、<b>速くうねる</b>ギザギザは離れた1か所に棒として出ます。声の高さを変えると、その棒が動きます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="b5">
+    <h2 id="b5"><span class="n">5</span>名前を入れ替え、単位は時間になる</h2>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 330" role="img" aria-label="spectrum を入れ替えて cepstrum、frequency を入れ替えて quefrency。250 Hz ごとのくり返しは 4 ms に出て、これは声帯が1回振動する時間と同じ">
+        <rect x="40" y="30" width="330" height="120" rx="14" class="s"/>
+        <text x="205" y="70" text-anchor="middle" class="tm">spec | trum</text>
+        <text x="205" y="100" text-anchor="middle" class="tb" style="fill:var(--acc)">ceps | trum</text>
+        <text x="205" y="132" text-anchor="middle" class="ts">スペクトル → ケプストラム</text>
+        <rect x="390" y="30" width="330" height="120" rx="14" class="s"/>
+        <text x="555" y="70" text-anchor="middle" class="tm">fre | quency</text>
+        <text x="555" y="100" text-anchor="middle" class="tb" style="fill:var(--acc)">que | frency</text>
+        <text x="555" y="132" text-anchor="middle" class="ts">周波数 → ケフレンシー</text>
+        <rect x="40" y="176" width="680" height="136" rx="14" class="lavf"/>
+        <text x="60" y="208" class="t">単位が時間になる理由</text>
+        <text x="60" y="238" class="ts" style="fill:var(--foreground)">周波数の上で「250 Hz ごとに」くり返すうねり → その逆数は 1 ÷ 250 Hz ＝ 4 ms</text>
+        <text x="60" y="264" class="ts" style="fill:var(--foreground)">4 ms は、250 Hz の声で声帯が1回振動する時間（ピッチ周期）と同じ。</text>
+        <text x="60" y="290" class="ts" style="fill:var(--foreground)">16 kHz の音では 1 点 ＝ 1/16 ms なので、4 ms は 64 点に当たる。</text>
+      </svg>
+    </div>
+    <p class="cap">「スペクトルのスペクトル」なので、文字を入れ替えて<b>ケプストラム</b>と呼びます。横軸の<b>ケフレンシー</b>は、周波数の上のくり返しの間隔の逆数なので、<b>時間</b>の単位です。</p>
+  </section>
+
+  <section class="step" aria-labelledby="b6">
+    <h2 id="b6"><span class="n">6</span>本稿では、左端だけを残して「包絡」と呼んだ</h2>
+    <div class="slide">
+      <label for="qc">残すケフレンシー</label>
+      <input type="range" id="qc" min="0" max="100" step="1" value="29">
+      <output id="qco" for="qc">0〜29 点</output>
+    </div>
+    <div class="card scroll">
+      <svg viewBox="0 0 760 400" role="img" aria-label="ケプストラムの左端だけを残して戻すと、ギザギザのないなめらかな曲線になる。これが包絡。残す範囲を広げすぎると倍音のギザギザも戻ってくる">
+        <text x="100" y="30" text-anchor="end" class="ts">対数</text>
+        <rect x="110" y="40" width="620" height="150" rx="6" class="s" style="stroke-width:1.5"/>
+        <path id="k-log" class="sl" style="stroke:var(--line);stroke-width:1.6"/>
+        <path id="k-env" class="sl" style="stroke:var(--acc);stroke-width:3.2"/>
+        <text x="113" y="208" text-anchor="middle" class="tm">0</text>
+        <text x="728" y="208" text-anchor="middle" class="tm">8 kHz</text>
+        <text x="110" y="232" class="ts">灰色：元の曲線　太線：残した範囲だけで戻した曲線</text>
+        <g id="k-bars"></g>
+        <line x1="110" y1="330" x2="730" y2="330" class="ln"/>
+        <text x="113" y="348" text-anchor="middle" class="tm">0</text>
+        <text x="730" y="348" text-anchor="end" class="tm">10 ms</text>
+        <text id="k-read" x="110" y="378" class="t"></text>
+      </svg>
+    </div>
+    <p class="cap">ケプストラムの左端（論文では 0〜29 点、約 1.9 ms まで）だけを残して戻すと、ギザギザのない<b>なめらかな曲線</b>になります。これを本稿では<b>包絡</b>、残りを<b>細部</b>と呼びました。範囲を広げすぎると、倍音のギザギザも戻ってきます。続きは<a href="envelope_detail.html">「上乗せは包絡と細部のどちらから来るの？」</a>へ。</p>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss">
+      <div><dt><i></i>フーリエ変換</dt><dd>形を、速さの違う波の足し算に分ける操作。例：音の波形 → スペクトル。</dd></div>
+      <div><dt><i></i>スペクトル</dt><dd>周波数ごとの音の強さ。例：3 kHz の成分が強い。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>声道</dt><dd>口とのどの空間。共鳴でスペクトルに山と谷を作る。母音の違いになる。</dd></div>
+      <div><dt><i></i>倍音</dt><dd>声の高さの整数倍に並ぶ成分。250 Hz の声なら 250、500、750 Hz …。</dd></div>
+      <div><dt><i></i>対数</dt><dd>掛け算を足し算に変える目盛り。log(A×B) = log A + log B。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>ケプストラム</dt><dd>対数スペクトルをもう一度フーリエ変換したもの。うねりの速さごとの強さ。</dd></div>
+      <div><dt><i></i>ケフレンシー</dt><dd>ケプストラムの横軸。うねりの間隔の逆数で、単位は時間。250 Hz ごとのうねりは 4 ms。</dd></div>
+      <div><dt><i style="background:var(--acc)"></i>包絡</dt><dd>ケフレンシーの低い部分だけで戻した、なめらかな曲線。本稿では 0〜29 点。</dd></div>
+      <div><dt><i></i>細部</dt><dd>包絡を除いた残り。倍音のギザギザなどの細かい凹凸。</dd></div>
+    </dl></div>
+  </section>
+
+  <p class="foot">手順 2〜4 と 6 の曲線は、説明用に作った例の声（山2つと右下がりの傾きを持つ声道に、倍音を掛けたもの。16 kHz、512 点、257 ビン）。ケプストラムと手順 6 の戻した曲線は、その例から実際に計算した。0〜29 点という値は卒論の長い版 <code>results/paper_asj7/main.tex</code> の 2.5 節（<code>sec:decomp</code>）から。</p>
+</div>
+</main>
+
+<script>
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(ns, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const press = (map, key) => Object.entries(map).forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === key)));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // path of f(i), i = 0..n-1, into the box [x0, x0+w] x [y0, y0+h], scaled to [lo, hi]
+  const plot = (n, f, x0, w, y0, h, lo, hi) => { let d = ''; for (let i = 0; i < n; i++) { const y = y0 + h - (f(i) - lo) / (hi - lo) * h; d += (i ? 'L' : 'M') + (x0 + i / (n - 1) * w).toFixed(1) + ' ' + clamp(y, y0 + 2, y0 + h - 2).toFixed(1) + ' '; } return d; };
+  const range = a => [Math.min(...a), Math.max(...a)];
+  const pad = ([lo, hi], r = 0.08) => [lo - (hi - lo) * r, hi + (hi - lo) * r];
+
+  // Step 1: slow + fast wave
+  const N1 = 300, slow1 = [], fast1 = [];
+  for (let i = 0; i < N1; i++) { slow1[i] = Math.sin(2 * Math.PI * i / N1 * 2); fast1[i] = 0.5 * Math.sin(2 * Math.PI * i / N1 * 14); }
+  $('f-p-sum').setAttribute('d', plot(N1, i => slow1[i] + fast1[i], 44, 432, 52, 134, -1.6, 1.6));
+  $('f-p-slow').setAttribute('d', plot(N1, i => slow1[i], 44, 432, 52, 134, -1.6, 1.6));
+  $('f-p-fast').setAttribute('d', plot(N1, i => fast1[i], 44, 432, 52, 134, -1.6, 1.6));
+  const fm = { sum: $('f-sum'), parts: $('f-parts') };
+  const setF = k => { press(fm, k); $('f-p-sum').style.opacity = k === 'sum' ? '1' : '0.2'; $('f-p-slow').style.opacity = $('f-p-fast').style.opacity = k === 'sum' ? '0' : '1'; };
+  Object.keys(fm).forEach(k => fm[k].addEventListener('click', () => setF(k)));
+
+  // Example voice: log A(f) = E(f) + log(0.06 + comb(f)), 257 bins over 0..8 kHz (16 kHz, 512-point frame)
+  const NB = 257, df = 8000 / 256;
+  const E = []; for (let k = 0; k < NB; k++) { const f = k * df; E[k] = 2.2 * Math.exp(-((f - 650) ** 2) / (2 * 300 ** 2)) + 1.5 * Math.exp(-((f - 2300) ** 2) / (2 * 450 ** 2)) - 2.0 * f / 8000; }
+  const comb = f0 => { const c = []; for (let k = 0; k < NB; k++) { const f = k * df; let s = 0; for (let h = 1; h * f0 < 8400; h++) s += Math.exp(-((f - h * f0) ** 2) / (2 * 45 * 45)); c[k] = Math.log(0.06 + s); } return c; };
+  const QN = 160, cosT = []; for (let n = 0; n < QN; n++) { cosT[n] = []; for (let k = 0; k < NB; k++) cosT[n][k] = Math.cos(2 * Math.PI * k * n / 512); }
+  const cepstrum = X => { const C = []; for (let n = 0; n < QN; n++) { let s = X[0] + X[256] * (n % 2 ? -1 : 1); for (let k = 1; k < 256; k++) s += 2 * X[k] * cosT[n][k]; C[n] = s / 512; } return C; };
+  const logA = f0 => { const c = comb(f0); return E.map((e, k) => e + c[k]); };
+
+  // Step 2: linear magnitude and the envelope
+  const set2 = f0 => {
+    const L = logA(f0), A = L.map(Math.exp), envLin = E.map(e => Math.exp(e));
+    const hi = Math.max(...A) * 1.05;
+    $('v-lin').setAttribute('d', plot(NB, k => A[k], 110, 620, 44, 192, 0, hi));
+    $('v-env').setAttribute('d', plot(NB, k => envLin[k], 110, 620, 44, 192, 0, hi));
+    $('f0ao').textContent = f0 + ' Hz';
+    $('v-read').textContent = '声の高さ ' + f0 + ' Hz ごとに並ぶ（声帯）。';
+  };
+  $('f0a').addEventListener('input', e => set2(+e.target.value)); set2(250);
+
+  // Step 3: product (linear) vs sum (log)
+  const L250 = logA(250), C250 = comb(250);
+  const lm = { lin: $('l-lin'), log: $('l-log') };
+  const setL = k => {
+    press(lm, k);
+    const isLog = k === 'log';
+    const f = isLog ? (v => v) : Math.exp;
+    const all = L250.map(f), env = E.map(f), cb = C250.map(f);
+    $('l-all').setAttribute('d', plot(NB, i => all[i], 110, 620, 44, 142, ...pad(range(all))));
+    $('l-env').setAttribute('d', plot(NB, i => env[i], 110, 300, 236, 92, ...pad(range(env))));
+    $('l-comb').setAttribute('d', plot(NB, i => cb[i], 430, 300, 236, 92, ...pad(range(cb))));
+    $('l-op2').textContent = isLog ? '＋' : '×';
+    $('l-unit').textContent = isLog ? '対数' : '強さ';
+    $('l-read').textContent = isLog ? '対数の目盛り：声 ＝ 山と谷 ＋ ギザギザ（足し算）' : '普通の目盛り：声 ＝ 山と谷 × ギザギザ（掛け算）';
+  };
+  Object.keys(lm).forEach(k => lm[k].addEventListener('click', () => setL(k))); setL('log');
+
+  // Step 4: cepstrum bars, peak moves with f0
+  const bx = n => 110 + n / (QN - 1) * 620;
+  const makeBars = (g, base, hmax) => { const out = []; for (let n = 0; n < QN; n++) out.push(el('rect', { x: (bx(n) - 1.6).toFixed(1), y: base, width: 3.2, height: 1, rx: 1, class: 'acc' }, g)); return { out, base, hmax }; };
+  const drawBars = (B, C, color) => { const m = Math.max(...C.slice(1).map(Math.abs)); B.out.forEach((r, n) => { const h = n === 0 ? 1 : Math.max(1, Math.abs(C[n]) / m * B.hmax); r.setAttribute('y', (B.base - h).toFixed(1)); r.setAttribute('height', h.toFixed(1)); r.style.fill = color(n); }); };
+  const B4 = makeBars($('c-bars'), 350, 96);
+  const set4 = f0 => {
+    const L = logA(f0), C = cepstrum(L), q = 16000 / f0;
+    $('c-log').setAttribute('d', plot(NB, k => L[k], 110, 620, 44, 112, ...pad(range(L))));
+    drawBars(B4, C, n => n <= 29 ? '' : Math.abs(n - q) <= 2 ? 'var(--och)' : 'var(--line)');
+    $('f0bo').textContent = f0 + ' Hz';
+    $('c-read').textContent = '離れた棒：ギザギザ（倍音）＝ 16000 ÷ ' + f0 + ' ≈ ' + q.toFixed(0) + ' 点 ＝ ' + (1000 / f0).toFixed(1) + ' ms（声帯の1回の振動）';
+  };
+  $('f0b').addEventListener('input', e => set4(+e.target.value)); set4(250);
+
+  // Step 6: keep quefrency 0..q and transform back
+  const C6 = cepstrum(L250), B6 = makeBars($('k-bars'), 330, 70);
+  const rng6 = pad(range(L250));
+  $('k-log').setAttribute('d', plot(NB, k => L250[k], 110, 620, 44, 142, ...rng6));
+  const set6 = q => {
+    const Xe = []; for (let k = 0; k < NB; k++) { let s = C6[0]; for (let n = 1; n <= q; n++) s += 2 * C6[n] * cosT[n][k]; Xe[k] = s; }
+    $('k-env').setAttribute('d', plot(NB, k => Xe[k], 110, 620, 44, 142, ...rng6));
+    drawBars(B6, C6, n => n <= q ? '' : 'var(--line)');
+    $('qco').textContent = '0〜' + q + ' 点';
+    $('k-read').textContent = q === 29 ? '0〜29 点（論文の値、約 1.9 ms）：ギザギザのない、なめらかな曲線＝包絡'
+      : q >= 64 ? '0〜' + q + ' 点：64 点（倍音）まで入り、ギザギザが戻ってくる'
+      : '0〜' + q + ' 点（約 ' + (q / 16).toFixed(1) + ' ms）' + (q < 29 ? '：もっとなめらか' : '：まだギザギザは入らない');
+    $('k-read').style.fill = q === 29 ? 'var(--acc)' : '';
+  };
+  $('qc').addEventListener('input', e => set6(+e.target.value)); set6(29);
+
+  // steps fade in when they scroll into view (skipped for reduced motion)
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const steps = [...document.querySelectorAll('.step')];
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.remove('enter'); io.unobserve(e.target); } }), { threshold: 0.12 });
+    steps.forEach(st => { if (st.getBoundingClientRect().top > innerHeight) { st.classList.add('enter'); io.observe(st); } });
+  }
+})();
+</script>
