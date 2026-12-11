@@ -18,6 +18,7 @@ BASE = Path(__file__).resolve().parent.parent
 NPZ = BASE / 'results/figures/spectrogram_gen_fusion.npz'
 PNG = BASE / 'results/figures/spectrogram_gen_fusion.png'
 PNG_WIDE = BASE / 'results/figures/spectrogram_gen_fusion_wide.png'   # 2 段幅、融合 − 生成×4 の差の段つき（paper_asj7）
+PDF_WIDE = PNG_WIDE.with_suffix('.pdf')   # 2026-12 先生の添削: 図中の文字はベクトルにする（論文はこちらを使う）
 SR = 16000
 NAMES = ['喉マイク（処理なし）', '生成×4', '融合', '気導マイク（参考）']
 
@@ -97,6 +98,7 @@ def plot_wide(args):
     # 2026-11 先輩の指摘: 英字・数字は Times New Roman。日本語は Hiragino Sans にフォールバックする
     plt.rcParams['font.family'] = ['Times New Roman', 'Hiragino Sans']
     plt.rcParams['mathtext.fontset'] = 'stix'
+    plt.rcParams['pdf.fonttype'] = 42   # 文字をフォントとして埋め込む（アウトラインや画像にしない）
     rows = [(NAMES[0], specs[0]), (NAMES[1], specs[1]), (NAMES[2], specs[2]),
             ('融合 − 生成×4（dB）', diff_masked(specs[1], specs[2])), (NAMES[3], specs[3])]
     fig, axes = plt.subplots(len(rows), 1, figsize=(6.9, 4.6), sharex=True)
@@ -123,7 +125,8 @@ def plot_wide(args):
     fig.supylabel('周波数 (kHz)', fontsize=8, x=0.003)   # 2026-12 先輩の指摘: 単位だけでなく量の名前も書く
     fig.tight_layout(pad=0.2, h_pad=0.2, rect=(0.018, 0, 1, 1))
     fig.savefig(PNG_WIDE, dpi=300)
-    print('→', PNG_WIDE)
+    fig.savefig(PDF_WIDE, dpi=300)   # スペクトログラムの画素だけ画像、文字・目盛り・枠はベクトル
+    print('→', PNG_WIDE, PDF_WIDE)
 
 
 def main():

@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 plt.rcParams['font.family'] = 'Hiragino Sans'
+plt.rcParams['pdf.fonttype'] = 42   # 2026-12 先生の添削: 図中の文字はベクトルにする
 import sys
 SHORT = '--short' in sys.argv   # 4ページ版（内挿を載せない）
 LARGE = '--large' in sys.argv   # paper_asj7: 文字を大きくした版（短い説明文、内挿なし）
@@ -50,7 +51,8 @@ if LARGE:
     arrow(86.6, 35, 89.5, 35)
     fig.tight_layout(pad=0.1)
     fig.savefig(OUT)
-    print('saved', OUT)
+    fig.savefig(OUT.with_suffix('.pdf'))   # 論文（paper_asj7）はこの PDF を使う
+    print('saved', OUT, OUT.with_suffix('.pdf'))
     sys.exit()
 
 fig, ax = plt.subplots(figsize=(3.3, 2.0), dpi=300)

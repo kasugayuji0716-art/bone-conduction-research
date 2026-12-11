@@ -52,7 +52,7 @@
 しかし，SEは信号の品質を改善しても，処理による歪みのために音声認識（Automatic Speech Recognition; ASR）を悪化させうることが知られている\cite{ochiai2024}。
 喉マイクでも，汎用の帯域拡張や声質変換がCERを悪化させたと報告されている\cite{yamanaka2026}。この報告では，TAPSで追加学習したモデルでも悪化し，CERは正解テキストではなく気導音の認識結果を基準に計算されている。
 一方，Hauretら\cite{hauret2025rt}は，Kuら\cite{ku2024}の事前学習済みの音声復元モデルを仏語のコーパスVibraVox\cite{vibravox}の喉マイク音声で追加学習し，1種の音素認識器で誤りが減ったと報告した。本稿もこの音声復元モデルを用いる。
-また，凍結したASRの損失で前処理のモデルを学習する方法\cite{dissen2024}や，生成型と予測型のSEの出力を組み合わせる方法\cite{shi2024}もある。
+また，重みを固定したASRの損失で前処理のモデルを学習する方法\cite{dissen2024}や，生成型と予測型のSEの出力を組み合わせる方法\cite{shi2024}もある。
 ただし，Hauretらの評価は1種の音素認識器に限られる。このため，認識器の入力の特徴量や学習方法によって前処理の効果がどう変わるかは分からない。また，ASRの損失で学習したSEを生成モデルと組み合わせたときの効果も，この評価からは分からない。
 
 本稿の目的は，喉マイク音声に対して前処理が認識を助ける条件と，ASRの損失で学習したSEの出力を生成モデルの出力に組み合わせたときに加わる改善，およびその改善に関わる信号の特徴量を調べることである。
@@ -62,7 +62,7 @@
 \section{方法}
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{\figdir/method_overview_large.png}
+  \includegraphics[width=\columnwidth]{\figdir/method_overview_large.pdf}
   \caption{手法の全体像。喉マイク音声を生成モデルとWhisper用SEの両方に通し，出力の振幅を融合して9種の認識器で評価する}
   \label{fig:overview}
 \end{figure}
@@ -71,7 +71,7 @@
 \label{sec:gen}
 手法の全体像を図\ref{fig:overview}に示す。
 NVIDIAが公開している音声復元モデル\cite{ku2024}を用いる。
-このモデルは，複素短時間フーリエ変換（Short-Time Fourier Transform; STFT）の係数を扱う24層のTransformerで，パラメータ数は4.3億である。
+このモデルは，短時間フーリエ変換（Short-Time Fourier Transform; STFT）の係数を扱う24層のTransformerで，パラメータ数は4.3億である。
 英語約6万時間の音声で，マスクした区間を復元するタスクにより事前学習されている。
 
 喉マイクと気導マイクで同時に収録した音声の組を，以下では対データと呼ぶ。
@@ -225,8 +225,8 @@ CERは文字単位で数えた。韓国語ではハングルの音節1文字を1
 Zipformerは空白を出力しないため，この数え方ではCERが高く出るが，空白を除いたCERでも主な条件の大小関係は同じだった。
 
 話者ごとの平均CERで，両側のWilcoxon符号順位検定を行った。
-条件の対ごとに，その対を評価したすべての認識器のp値をまとめてHolm法で補正した。有意水準は，補正後のp値に対して0.05とした。この補正は全探索に対するものではない。
-TAPSの10話者では，9種で補正した後のpの最小値は0.018である。
+条件の対ごとに，その対を評価したすべての認識器の$p$値をまとめてHolm法で補正した。有意水準は，補正後の$p$値に対して0.05とした。この補正は全探索に対するものではない。
+TAPSの10話者では，9種で補正した後の$p$の最小値は0.018である。
 融合を採用するかは，Whisper-small以外の認識器のtestの結果も見て決めた。このため，TAPS上の分析は探索的である。
 
 %────────────────────────────────────────
@@ -289,7 +289,7 @@ Whisper-smallでは，疑似喉マイクと気導マイクのCERの差は0.003�
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=\textwidth]{\figdir/spectrogram_gen_fusion_wide.png}
+  \includegraphics[width=\textwidth]{\figdir/spectrogram_gen_fusion_wide.pdf}
   \caption{TAPS testの1発話（話者p00）の冒頭4秒の振幅スペクトログラム。上から喉マイク（処理なし），生成×4，融合，融合と生成×4の差（dB），気導マイク。破線は4~kHz。差の段では，両方の振幅が各図の最大から50~dB以上低いビンを0として表示した}
   \label{fig:spec}
 \end{figure*}
@@ -328,14 +328,14 @@ $r$は激音で18\%，平音で10\%だった。
 
 \subsection{ASR損失で学習したSEとの融合}
 融合は，Whisper系6種すべてで生成×4よりCERを1.8〜8.0\%下げた。
-各学習回のCERと補正後のp値を表\ref{tab:stat}に示す。
+各学習回のCERと補正後の$p$値を表\ref{tab:stat}に示す。
 small，medium，turbo，FTでは，元の学習を含む3回とも有意で，補正後の$p$はいずれも0.020以下だった。baseは学習し直し1だけで有意で，Qwen3はどの回も有意でなかった。
 CE-SE単体は，元の学習ではbase以外のWhisper系5種をTAPS SEより有意に改善したが，XLSRとZipformerはTAPS SEより悪化させた。
 悪化は元の学習で$+26$\%と$+46$\%，学習し直した2回では約$+11$〜$12$\%だった。処理なしと比べると，どちらも改善した。
 
 \begin{table*}[t]
   \centering
-  \caption{主要な比較の各学習回のCERと，話者単位のWilcoxon符号順位検定のHolm補正後のp値（TAPS test，3回とも同じ10話者）。太字は$p<0.05$。融合のp（生成×4との比較），包絡のp（生成×4との比較と，融合との比較）。包絡は元の学習のみ}
+  \caption{主要な比較の各学習回のCERと，話者単位のWilcoxon符号順位検定のHolm補正後の$p$値（TAPS test，3回とも同じ10話者）。太字は$p<0.05$。融合の$p$（生成×4との比較），包絡の$p$（生成×4との比較と，融合との比較）。包絡は元の学習のみ}
   \label{tab:stat}
   \footnotesize
   \setlength{\tabcolsep}{3.0pt}
@@ -343,7 +343,7 @@ CE-SE単体は，元の学習ではbase以外のWhisper系5種をTAPS SEより�
     \toprule
     & \multicolumn{3}{c}{元の学習} & \multicolumn{3}{c}{学習し直し1} & \multicolumn{3}{c}{学習し直し2} & \multicolumn{3}{c}{包絡（元の学習）} \\
     \cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
-    認識器 & 生成×4 & 融合 & p & 生成×4 & 融合 & p & 生成×4 & 融合 & p & CER & p（対生成×4） & p（対融合） \\
+    認識器 & 生成×4 & 融合 & $p$ & 生成×4 & 融合 & $p$ & 生成×4 & 融合 & $p$ & CER & $p$（対生成×4） & $p$（対融合） \\
     \midrule
     W-small* & 0.169 & 0.163 & \textbf{0.020} & 0.169 & 0.162 & \textbf{0.018} & 0.169 & 0.162 & \textbf{0.018} & 0.166 & 0.078 & 0.059 \\
     W-base & 0.205 & 0.201 & 0.422 & 0.205 & 0.201 & \textbf{0.029} & 0.204 & 0.200 & 0.137 & 0.204 & 0.984 & 0.193 \\
@@ -465,7 +465,7 @@ CE-SEと融合は，TAPSと異なり，仏語のXLSRとMMSも改善した。
 
 \begin{table}[t]
   \centering
-  \caption{融合のステップ数・サンプル数とCER（元の学習，test 1,000発話）。条件（Euler法のステップ数×サンプル数），時間（同じ100発話での生成モデルの推論時間で，RTX PRO 6000でモデルの読み込みを含む一括の時間），p（20×4と5×1の話者単位のWilcoxon符号順位検定のHolm補正後のp値で，9種で補正），W-s・W-b・W-m（Whisper-small・base・medium），Zip.（Zipformer）}
+  \caption{融合のステップ数・サンプル数とCER（元の学習，test 1,000発話）。条件（Euler法のステップ数×サンプル数），時間（同じ100発話での生成モデルの推論時間で，RTX PRO 6000でモデルの読み込みを含む一括の時間），$p$（20×4と5×1の話者単位のWilcoxon符号順位検定のHolm補正後の$p$値で，9種で補正），W-s・W-b・W-m（Whisper-small・base・medium），Zip.（Zipformer）}
   \label{tab:steps}
   \footnotesize
   \setlength{\tabcolsep}{1.6pt}
@@ -476,7 +476,7 @@ CE-SEと融合は，TAPSと異なり，仏語のXLSRとMMSも改善した。
     20×4（本稿） & 405 s & 0.163 & 0.201 & 0.144 & 0.092 & 0.163 & 0.483 \\
     5×4 & 115 s & 0.162 & 0.202 & 0.142 & 0.091 & 0.167 & 0.522 \\
     5×1 & 41 s & 0.164 & 0.206 & 0.144 & 0.095 & 0.170 & 0.536 \\
-    p & & 1.000 & \textbf{0.041} & 1.000 & 0.186 & \textbf{0.018} & \textbf{0.018} \\
+    $p$ & & 1.000 & \textbf{0.041} & 1.000 & 0.186 & \textbf{0.018} & \textbf{0.018} \\
     \bottomrule
   \end{tabular}
 \end{table}
