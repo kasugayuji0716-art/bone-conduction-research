@@ -1,0 +1,859 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>卒論の全体像</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;700;900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: the v1 explainer column, numbered steps, one picture per step.
+   Colour: teal = the fused output (ours), amber = the air-mic target, ink = any sound.
+   Here G and C are both outputs of ours: G is plain ink, C is ink and dashed, Y (the fusion) is teal. */
+:root {
+  --background: #eef3f3; --foreground: #142022;
+  --card: #fbfdfd; --border: #d3dfdf; --muted-foreground: #5d6f71;
+  --primary: #0b5f67; --primary-foreground: #ffffff;
+  --accent: #dcecec; --ring: #0f7c86;
+  --acc: #0f7c86; --och: #c98a12; --och-t: #8a5a00; --line: #c3d2d2;
+  --ok: #2f8f5b; --bad: #c0532a; --on-status: #ffffff;
+  --radius: 0.75rem;
+  --font: "Figtree", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+    --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+    --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --background: #0f1617; --foreground: #e4eeee; --card: #172123; --border: #29383a; --muted-foreground: #93a7a8;
+  --primary: #13737c; --accent: #1d3436; --ring: #5ccbd3; --acc: #4cc3cc; --och: #e6b04a; --och-t: #e6b04a; --line: #34484a;
+  --ok: #6fcf97; --bad: #f0a070; --on-status: #0f1617; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font); margin: 0; }
+.page { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 56px 80px; }
+.inner { max-width: 1000px; margin-left: clamp(0px, 8vw, 110px); }
+h1 { font-weight: 900; font-size: clamp(34px, 6vw, 64px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 22px; text-wrap: balance; }
+.lead { font-size: clamp(16px, 2vw, 20px); line-height: 1.7; color: var(--muted-foreground); max-width: 40em; margin: 0; }
+.lead b { color: var(--foreground); font-weight: 700; }
+.lead .se { color: var(--acc); } .lead .air { color: var(--och-t); }
+.steps { display: grid; gap: 72px; margin-top: 76px; }
+.step { min-width: 0; }
+.step h2 { display: flex; align-items: baseline; gap: 22px; margin: 0 0 18px; font-size: clamp(20px, 2.5vw, 27px); font-weight: 800; line-height: 1.35; text-wrap: balance; }
+.step h2 .n { color: var(--acc); font-weight: 900; font-size: 1.35em; min-width: 1.1em; font-variant-numeric: tabular-nums; }
+.card { background: var(--card); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.4); padding: 14px; }
+.scroll { overflow-x: auto; }
+.scroll svg { display: block; width: 100%; min-width: 620px; height: auto; }
+.cap { color: var(--muted-foreground); font-size: 16px; line-height: 1.65; margin: 14px 0 0; max-width: 46em; }
+.cap b { color: var(--foreground); }
+.toggle { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--accent); margin: 0 0 12px 4px; flex-wrap: wrap; }
+.toggle button, .btn { font: 700 14px var(--font); color: var(--foreground); background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; }
+.toggle button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.btn { background: var(--primary); color: var(--primary-foreground); padding: 9px 18px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.toggle button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.ctl { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 12px 4px; }
+.ctl label { font: 700 14px var(--font); }
+.ctl input[type=range] { width: min(320px, 70vw); accent-color: var(--acc); }
+.ctl input[type=range]:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); border-radius: 6px; }
+.ctl .toggle { margin: 0; }
+.quiz { padding: 22px; display: grid; gap: 18px; }
+.quiz-q { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.55; max-width: 40em; }
+.quiz-q.small { font-size: 16px; font-weight: 600; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choice { display: flex; align-items: center; gap: 14px; text-align: left; font: 600 15.5px/1.5 var(--font); color: var(--foreground); background: var(--background); border: 1.5px solid var(--border); border-radius: calc(var(--radius) * 1.2); padding: 16px 18px; cursor: pointer; }
+.choice:hover { border-color: var(--acc); }
+.choice:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+.choice .mark { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted-foreground); }
+.choice .key { font: 700 12px var(--mono); color: var(--muted-foreground); margin-right: 10px; }
+.choice[aria-checked="true"] { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, var(--card)); }
+.choice[aria-checked="true"] .mark { border-color: var(--acc); background: var(--acc); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.done { cursor: default; }
+.choice.done:not(.right):not(.wrong) { opacity: .6; }
+.choice.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, var(--card)); }
+.choice.right .mark { border-color: var(--ok); background: var(--ok); box-shadow: inset 0 0 0 4px var(--card); }
+.choice.wrong { border-color: var(--bad); background: var(--background); }
+.choice.wrong .mark { border-color: var(--bad); background: transparent; box-shadow: none; }
+.quiz-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.hint { color: var(--muted-foreground); font-size: 14.5px; }
+.verdict { margin: 0; color: var(--muted-foreground); font-size: 16px; line-height: 1.7; max-width: 46em; }
+.verdict b { color: var(--foreground); }
+.badge { display: inline-block; font: 700 13px var(--font); border-radius: 999px; padding: 2px 10px; margin-right: 8px; color: var(--on-status); vertical-align: 1px; }
+.badge.ok { background: var(--ok); } .badge.no { background: var(--bad); }
+.quiz .pic { border: 1.5px solid var(--border); border-radius: 14px; padding: 10px; background: var(--card); }
+.assume { display: grid; gap: 12px; border-top: 1px solid var(--border); padding-top: 18px; }
+.assume .toggle { margin: 0; justify-self: start; }
+.gloss { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px 28px; padding: 22px; margin: 0; }
+.gloss dt { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.gloss dt i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); display: inline-block; }
+.gloss dd { margin: 4px 0 0; color: var(--muted-foreground); font-size: 14.5px; line-height: 1.6; }
+.foot { margin-top: 64px; color: var(--muted-foreground); font-size: 13px; line-height: 1.6; }
+.foot code { font-family: var(--mono); font-size: 12px; }
+
+/* SVG vocabulary (v1) */
+.s { stroke: var(--foreground); stroke-width: 2.5; fill: var(--card); stroke-linejoin: round; stroke-linecap: round; }
+.sl { stroke: var(--foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ln { stroke: var(--line); stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.acc { fill: var(--acc); } .blk { fill: var(--primary); } .och { fill: var(--och); } .lavf { fill: var(--accent); } .ink { fill: var(--foreground); }
+.box { fill: none; stroke: var(--acc); stroke-width: 2.5; stroke-dasharray: 7 6; }
+.gl { stroke: var(--card); stroke-width: 2.4; fill: none; }
+.cell { transition: opacity .8s cubic-bezier(.65,0,.35,1); }
+.gl { transition: opacity .8s ease; }
+.t { font: 700 15px var(--font); fill: var(--foreground); }
+.tb { font: 800 17px var(--font); fill: var(--foreground); }
+.ts { font: 500 13px var(--font); fill: var(--muted-foreground); }
+.tw { font: 700 15px var(--font); fill: #fff; }
+.tm { font: 500 12px var(--mono); fill: var(--muted-foreground); }
+.ar { stroke: var(--foreground); stroke-width: 2.2; fill: none; marker-end: url(#ah); }
+.ar.a { stroke: var(--acc); marker-end: url(#aha); }
+.mk { fill: var(--foreground); } .mka { fill: var(--acc); } .mkb { fill: var(--bad); }
+
+/* Motion (MOTION.md) */
+@property --d { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --f { syntax: "<number>"; inherits: true; initial-value: 1; }
+.dr { stroke-dasharray: 1 2; stroke-dashoffset: calc(var(--d) * 1.01); }
+.s, .acc, .blk, .och, .lavf, .ink { fill-opacity: var(--f); }
+.item { --delay: 0ms;
+  transition: --d .8s cubic-bezier(.65,0,.35,1) var(--delay), --f .45s ease calc(var(--delay) + 350ms),
+              opacity .5s ease var(--delay), filter .5s ease var(--delay), transform .55s cubic-bezier(.22,1,.36,1) var(--delay); }
+.fd { transition: opacity .5s ease var(--delay, 0ms); }
+.item.pre { --d: 1; --f: 0; }
+text.item.pre { opacity: 0; filter: blur(3px); transform: translateY(4px); }
+.item.pre .fd, .item.pre.fd { opacity: 0; }
+.hl, .hl .ar { marker-start: none !important; marker-end: none !important; }
+.flow { pointer-events: none; }
+.step { transition: opacity .6s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+.step.enter { opacity: 0; transform: translateY(18px); }
+@media (max-width: 520px) { .step h2 { gap: 14px; } .steps { gap: 56px; } }
+@media (prefers-reduced-motion: reduce) { .cell, .gl { transition: none; } }
+
+/* Page-specific additions: chapter labels, link line, replay button, simple load-in (no scroll gating). */
+.card { position: relative; }
+.chap { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font: 800 13px var(--font); letter-spacing: .08em; color: var(--acc); }
+.chap::after { content: ""; flex: 1; height: 1.5px; background: var(--border); }
+.more { margin: 10px 0 0; font-size: 14.5px; color: var(--muted-foreground); }
+.more a { color: var(--primary); font-weight: 700; margin-right: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .more a { color: var(--acc); } }
+:root[data-theme="dark"] .more a { color: var(--acc); }
+.replay { position: absolute; top: 8px; right: 10px; z-index: 2; font: 600 12px var(--font); color: var(--muted-foreground); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 3px 11px; cursor: pointer; opacity: 0; transition: opacity .2s; }
+.card:hover .replay, .replay:focus-visible { opacity: 1; }
+@media (hover: none) { .replay { opacity: .8; } }
+.replay:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent); }
+@keyframes fin { from { opacity: 0; } }
+@keyframes grow { from { transform: scaleX(0); } }
+.play { animation: fin .6s ease both; }
+.play .grow { transform-box: fill-box; transform-origin: left center; animation: grow .8s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .play, .play .grow { animation: none; } }
+.sub { margin: 0 0 10px 4px; font: 700 14px var(--font); color: var(--muted-foreground); }
+.note { margin: 12px 4px 0; color: var(--muted-foreground); font-size: 15px; line-height: 1.65; }
+.note b { color: var(--foreground); }
+.recap { margin: 0; padding: 22px 22px 22px 48px; display: grid; gap: 14px; font-size: 16.5px; line-height: 1.7; }
+.recap li::marker { color: var(--acc); font-weight: 900; }
+.recap b { color: var(--foreground); }
+.bk { fill: var(--muted-foreground); }
+.rd { fill: var(--bad); }
+.hole { fill: none; stroke: var(--muted-foreground); stroke-width: 2; stroke-dasharray: 6 6; }
+</style>
+
+<svg id="sym" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mk"/></marker>
+    <marker id="aha" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mka"/></marker>
+    <marker id="ahb" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="mkb"/></marker>
+  </defs>
+</svg>
+
+<main class="page">
+<div class="inner">
+  <h1>卒論は、何を調べて、<br>何が分かったの？</h1>
+  <p class="lead">卒論の題材は、<b>喉マイク</b>の音声認識です。認識の前に音声を直す<b class="se">前処理</b>が、どんな条件で効くかを調べました。このページは、<b>1章から6章まで</b>を絵で順に追います。数字はすべて卒論の値です。</p>
+
+  <div class="steps">
+
+  <!-- 1章 -->
+  <section class="step" aria-labelledby="s1">
+    <div class="chap">1章　はじめに</div>
+    <h2 id="s1"><span class="n">1</span>喉マイクは、気導マイクより3倍以上まちがえる</h2>
+    <div class="card scroll">
+      <svg id="p1" class="play" viewBox="0 0 760 290" role="img" aria-label="首に当てた喉マイクと口元の気導マイクの絵。Whisper-small の CER は、喉マイクが 0.447、気導マイクが 0.126"></svg>
+    </div>
+    <p class="cap"><b>喉マイク</b>は首に当て、皮膚の振動を拾います。騒音を拾いにくい一方で、高域が弱くなります。<b>気導マイク</b>は、口から空気中を伝わる音を拾う普通のマイクです。</p>
+    <p class="more">詳しくは：<a href="references.html">卒論の参考文献21件</a></p>
+  </section>
+
+  <section class="step" aria-labelledby="s2">
+    <h2 id="s2"><span class="n">2</span>前処理は、認識器の手前で音声を直す。何が分かっていないか</h2>
+    <div class="card scroll">
+      <svg id="p2" class="play" viewBox="0 0 760 340" role="img" aria-label="喉マイク音声、前処理、認識器、文字の流れ。前処理について、卒論が調べる3つの問いを並べた図"></svg>
+    </div>
+    <p class="cap">音声を認識器に入れる前の変換を、卒論では<b>前処理</b>と呼びます。代表は音声強調（SE）です。先行研究は、認識器による違いまで調べていません。</p>
+  </section>
+
+  <!-- 2章 -->
+  <section class="step" aria-labelledby="s3">
+    <div class="chap">2章　方法</div>
+    <h2 id="s3"><span class="n">3</span>生成×4：事前学習した生成モデルを、対データで適応する</h2>
+    <div class="card scroll">
+      <svg id="p3" class="play" viewBox="0 0 760 330" role="img" aria-label="上段は学習。事前学習済みの生成モデルを、喉マイクと気導マイクの対データで適応する。下段は推論。雑音から Euler 法の20ステップで4つのサンプルを作り、振幅を平均して生成×4 を得る"></svg>
+    </div>
+    <p class="cap">喉マイクと気導マイクを同時に録った音声の組を<b>対データ</b>と呼び、対データでの追加学習を<b>適応</b>と呼びます。推論は雑音から始まるので、4個の振幅を平均します。</p>
+    <p class="more">詳しくは：<a href="generative_model.html">生成モデルはどうやって喉マイクの音を復元するの？</a></p>
+  </section>
+
+  <section class="step" aria-labelledby="s4">
+    <h2 id="s4"><span class="n">4</span>CE-SE：Whisper の誤りを減らすように、SE を学習する</h2>
+    <div class="card scroll">
+      <svg id="p4" class="play" viewBox="0 0 760 360" role="img" aria-label="TAPS SE を初期値に、再構成損失 Lr と、固定した Whisper-small を通した交差エントロピー損失 Lc の和で追加学習する図。λ は 10"></svg>
+    </div>
+    <p class="cap">損失は <b>L ＝ Lr ＋ λLc</b>、λ は 10 です。Whisper-small の重みは固定し、<b>勾配だけ</b>を通して SE を更新します。</p>
+    <p class="more">詳しくは：<a href="ce_se.html">CE 損失で SE を学習する</a><a href="mrstft_loss.html">多重解像度 STFT 損失</a></p>
+  </section>
+
+  <section class="step" aria-labelledby="s5">
+    <h2 id="s5"><span class="n">5</span>融合：生成×4 と CE-SE の、振幅だけを混ぜる</h2>
+    <div class="ctl">
+      <label for="wr">CE-SE 側の重み w</label>
+      <input type="range" id="wr" min="0" max="1" step="0.25" value="0.5" aria-describedby="wread">
+      <div class="toggle" id="wbtn" role="group" aria-label="w の選び方"></div>
+    </div>
+    <div class="card scroll">
+      <svg id="p5" class="play" viewBox="0 0 760 330" role="img" aria-label="生成×4 の G と CE-SE の C の、マスごとの振幅を重み w で混ぜて Y を作る図。位相は G のものを使う"></svg>
+    </div>
+    <p class="cap" id="wread">w は、CE-SE の振幅をどれだけ混ぜるかを決めます。卒論は、dev セットの CER が最小になる 0.5 を、0.25・0.5・0.75 から選びました。</p>
+    <p class="more">詳しくは：<a href="magnitude_fusion.html">振幅の融合</a><a href="stft_basics.html">STFT（短時間フーリエ変換）</a></p>
+  </section>
+
+  <section class="step" aria-labelledby="s6">
+    <h2 id="s6"><span class="n">6</span>分析の道具①：疑似喉マイクと、字母ごとの誤り率</h2>
+    <div class="card scroll">
+      <svg id="p6" class="play" viewBox="0 0 760 372" role="img" aria-label="上は、気導マイク音声に周波数ごとの比 H(f) をかけ、4 kHz 以上を 0 にして疑似喉マイクを作る流れ。下は、ハングル 칠 を初声・中声・終声の字母に分け、字母の種類ごとに誤りを数える図"></svg>
+    </div>
+    <p class="cap"><b>疑似喉マイク</b>は、喉マイクの平均的な周波数特性と狭い帯域だけを、気導マイク音声に与えた音です。<b>字母誤り率</b>は、ハングルの音節を字母に分けて、字母の種類ごとに誤りを数えます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s7">
+    <h2 id="s7"><span class="n">7</span>分析の道具②：対照と、包絡・細部の切り分け</h2>
+    <div class="card scroll">
+      <svg id="p7" class="play" viewBox="0 0 760 380" role="img" aria-label="融合と生成×4 の対数振幅の差 D を、ケフレンシー0から29点だけ残した包絡と、残りの細部に分ける図。右に、平均ゲイン、包絡と細部、推定有声フレームの3つの切り分けを並べる"></svg>
+    </div>
+    <p class="cap">融合で生成×4 から加わる CER の改善を<b>上乗せ</b>と呼びます。理由を調べるために置く比較の条件が<b>対照</b>です。</p>
+    <p class="more">詳しくは：<a href="envelope_detail.html">包絡と細部：融合の改善はどこから来たか</a><a href="cepstrum_basics.html">ケプストラムの基本</a></p>
+  </section>
+
+  <!-- 3章 -->
+  <section class="step" aria-labelledby="s8">
+    <div class="chap">3章　実験条件</div>
+    <h2 id="s8"><span class="n">8</span>データは2つ：韓国語の TAPS と、仏語の VibraVox</h2>
+    <div class="card scroll">
+      <svg id="p8" class="play" viewBox="0 0 760 320" role="img" aria-label="TAPS は train 40話者、dev と test が各10話者で、各話者100発話。VibraVox は train 20,981対、test 21話者の3,064発話。どちらも話者は重ならない"></svg>
+    </div>
+    <p class="cap">どちらも、喉マイクと気導マイクを同時に録ったデータです。話者は train と test で重なりません。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s9">
+    <h2 id="s9"><span class="n">9</span>認識器は9種。評価は、話者ごとの平均 CER で検定する</h2>
+    <div class="card scroll">
+      <svg id="p9" class="play" viewBox="0 0 760 400" role="img" aria-label="Whisper 系6種と系統の異なる3種の認識器。下に、句読点を除いた CER、発話ごとの1.0での打ち切り、話者ごとの平均、Wilcoxon 検定と Holm 補正の流れ"></svg>
+    </div>
+    <p class="cap"><b>CER</b>は、文字の誤りの割合です。TAPS の分析は、融合を採用するかを他の認識器の結果も見て決めたため、<b>探索的</b>です。</p>
+    <p class="more">詳しくは：<a href="recognizers.html">9つの認識器の違い</a><a href="cer_and_tests.html">CER の数え方と、結果の検定</a></p>
+  </section>
+
+  <!-- 4章 -->
+  <section class="step" aria-labelledby="s10">
+    <div class="chap">4章　実験結果</div>
+    <h2 id="s10"><span class="n">10</span>4.1　生成×4 は、9種すべてで TAPS SE より CER が低い</h2>
+    <p class="sub">認識器を選ぶ</p>
+    <div class="toggle" id="t10" role="group" aria-label="認識器"></div>
+    <div class="card scroll">
+      <svg id="p10" class="play" viewBox="0 0 760 330" role="img" aria-label="選んだ認識器について、処理なし、TAPS SE、CE-SE、生成×4、融合の CER を並べた棒グラフ"></svg>
+    </div>
+    <p class="cap">FT Whisper でも、処理なしの 0.138 から、生成×4 で 0.100、融合で 0.092 へ下がりました。系統の異なる3種では、融合は生成×4 より下がっていません。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s11">
+    <h2 id="s11"><span class="n">11</span>4.2　疑似喉マイクは、喉マイクの難しさを再現しなかった</h2>
+    <div class="card scroll">
+      <svg id="p11" class="play" viewBox="0 0 760 430" role="img" aria-label="Whisper-small の CER は、疑似喉マイク 0.130、気導マイク 0.126、喉マイク 0.448。下に、字母の種類ごとの誤り率の表。激音は処理なしで 0.423 と最も高く、生成×4 の後に残る割合は激音 18% と平音 10%"></svg>
+    </div>
+    <p class="cap">疑似喉マイクは気導マイクとほぼ同じ CER でした。激音の誤りが生成後も相対的に多く残りましたが、<b>探索的な分析</b>で、309発話にもとづきます。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s12">
+    <h2 id="s12"><span class="n">12</span>4.3　融合は、Whisper 系で生成×4 より低い。ただし認識器で違う</h2>
+    <p class="sub">右の図で、混ぜる相手を比べる認識器</p>
+    <div class="toggle" id="t12" role="group" aria-label="対照の認識器"></div>
+    <div class="card scroll">
+      <svg id="p12" class="play" viewBox="0 0 760 350" role="img" aria-label="左は、Whisper 系6種の3回の学習ごとに、融合が生成×4 より有意に低いかを示す表。右は、生成×4 に混ぜる相手を替えたときの CER"></svg>
+    </div>
+    <p class="cap">融合は Whisper 系6種で、生成×4 より CER を <b>1.8〜8.0%</b> 下げました。TAPS SE や λ=0 の SE と混ぜるより、CE-SE と混ぜた方が6種すべてで有意に低くなりました。</p>
+    <p class="more">詳しくは：<a href="magnitude_fusion.html">振幅の融合</a></p>
+  </section>
+
+  <section class="step" aria-labelledby="s13">
+    <h2 id="s13"><span class="n">13</span>4.4　上乗せの多くは、包絡から来た</h2>
+    <p class="sub">認識器を選ぶ</p>
+    <div class="toggle" id="t13" role="group" aria-label="切り分けの認識器"></div>
+    <div class="card scroll">
+      <svg id="p13" class="play" viewBox="0 0 760 270" role="img" aria-label="生成×4、発話別EQ、包絡だけ、細部だけ、融合の CER を、選んだ認識器ごとに拡大した目盛りで並べた図"></svg>
+      <p class="note" id="n13"></p>
+    </div>
+    <p class="cap">平均ゲインは Whisper 系で ±2% 以内で、有意ではありませんでした。細部だけも有意な改善はなく、包絡だけで medium・turbo・FT が約3〜4%下がり、融合の改善の約5〜9割でした。</p>
+    <p class="more">詳しくは：<a href="envelope_detail.html">包絡と細部：融合の改善はどこから来たか</a></p>
+  </section>
+
+  <section class="step" aria-labelledby="s14">
+    <h2 id="s14"><span class="n">14</span>4.5　VibraVox：TAPS のままでは悪化、適応し直すと大きく改善</h2>
+    <p class="sub">認識器を選ぶ（仏語）</p>
+    <div class="toggle" id="t14" role="group" aria-label="VibraVox の認識器"></div>
+    <div class="card scroll">
+      <svg id="p14" class="play" viewBox="0 0 760 440" role="img" aria-label="VibraVox test の CER。TAPS で学習したまま使うと、処理なしより悪化する。VibraVox で適応し直すと、CE-SE、生成×4、融合の順に下がる"></svg>
+    </div>
+    <p class="cap">適応し直すと、生成×4 は処理なしより CER を <b>70〜82%</b> 下げました。融合は、生成×4 よりさらに <b>3〜15%</b> 下げました。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s15">
+    <h2 id="s15"><span class="n">15</span>4.6　計算量：生成の時間は約1/10にできる。ただし認識器による</h2>
+    <div class="card scroll">
+      <svg id="p15" class="play" viewBox="0 0 760 330" role="img" aria-label="同じ100発話の生成時間は、20ステップ4サンプルで405秒、5ステップ4サンプルで115秒、5ステップ1サンプルで41秒。右に、認識器ごとの CER と検定の結果"></svg>
+    </div>
+    <p class="cap">5ステップ・1サンプルでも、Whisper 系はほぼ変わらず、base だけ 2.3% 悪化して有意でした。XLSR は 4.3%、Zipformer は 11.0% 悪化しました。</p>
+  </section>
+
+  <!-- 5章 -->
+  <section class="step" aria-labelledby="s16">
+    <div class="chap">5章　考察と限界</div>
+    <h2 id="s16"><span class="n">16</span>前処理は、条件によって、助けにも害にもなる</h2>
+    <div class="card scroll">
+      <svg id="p16" class="play" viewBox="0 0 760 360" role="img" aria-label="事前学習の有無と、適応の条件で分けた表。事前学習ありで対象の喉マイクで適応すると 0.169 に下がる。乱数初期値は 0.551、別の喉マイクで適応したままは 0.628 で、どちらも処理なしの 0.447 より悪い。事前学習ありで適応なしは未評価"></svg>
+    </div>
+    <p class="cap">Whisper-small の CER です。事前学習済みのモデルを適応せずに使う条件は評価していないので、事前学習と適応のどちらが必要かは分かっていません。</p>
+  </section>
+
+  <section class="step" aria-labelledby="s17">
+    <h2 id="s17"><span class="n">17</span>まだ分かっていないこと</h2>
+    <div class="card scroll">
+      <svg id="p17" class="play" viewBox="0 0 760 300" role="img" aria-label="限界の5項目。未知の機器への汎化、VibraVox も同一コーパス内、騒音下は未評価、学習ごとに悪化の大きさが変わる、少量データは1回の試行"></svg>
+    </div>
+    <p class="cap">喉マイクを使う主な理由は騒音への強さですが、騒音下の効果は調べていません。今後の課題は、少量の対データでの適応と、未知の機器への汎化です。</p>
+  </section>
+
+  <!-- 6章 -->
+  <section class="step" aria-labelledby="s18">
+    <div class="chap">6章　まとめ</div>
+    <h2 id="s18"><span class="n">18</span>分かったこと</h2>
+    <div class="card">
+      <ol class="recap">
+        <li><b>適応した生成モデルは、9種すべてで CER を下げた。</b>対象の喉マイクで適応した事前学習済みの生成モデルは、FT Whisper を含む9種で効きました。</li>
+        <li><b>疑似喉マイクは、難しさを再現しなかった。</b>探索的な分析では、Whisper-small で生成後も激音の字母の誤りが相対的に多く残りました。</li>
+        <li><b>融合は、Whisper 系の4種で上乗せがあった。</b>small・medium・turbo・FT で、3回の学習すべてが有意でした。base は3回中1回、Qwen3 はどの回も有意でありませんでした。</li>
+        <li><b>上乗せの約5〜9割は、包絡だけで得られた。</b>元の学習の、medium・turbo・FT の結果です。</li>
+        <li><b>適応しないで他方のデータに使うと悪化した。</b>2つのデータセットの間では、処理なしより CER が上がりました。</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="step" id="check" aria-labelledby="sq">
+    <h2 id="sq"><span class="n">?</span>先に予想してみる</h2>
+    <div class="card quiz">
+      <p class="quiz-q">Whisper-small で、VibraVox で適応した生成モデルを、そのまま TAPS の喉マイクに使います（1回の生成）。処理なしの CER は 0.447 です。CER はどうなるでしょう？</p>
+      <div class="choices" role="radiogroup" aria-label="あなたの予想">
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="down" data-why="適応に使ったのは、別の喉マイクと別の言語のデータです。TAPS の喉マイクには合わず、CER は下がりませんでした。"><span class="mark" aria-hidden="true"></span><span><span class="key">A</span>下がる</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="same" data-why="差は小さくありません。0.447 に対して 0.628 まで上がりました。"><span class="mark" aria-hidden="true"></span><span><span class="key">B</span>ほぼ同じ</span></button>
+        <button type="button" class="choice" role="radio" aria-checked="false" data-guess="worse"><span class="mark" aria-hidden="true"></span><span><span class="key">C</span>処理なしより悪化する</span></button>
+      </div>
+      <div class="quiz-foot">
+        <button type="button" class="btn" id="reveal" disabled>答えを確かめる</button>
+        <span class="hint" id="hint">先に答えを選んでください。</span>
+      </div>
+      <p class="verdict" id="verdict" hidden aria-live="polite"></p>
+      <div class="pic scroll" id="check-card" hidden>
+        <svg id="pq" class="play" viewBox="0 0 760 170" role="img" aria-label="Whisper-small の CER。処理なしは 0.447。VibraVox で適応した生成モデルを TAPS に使うと 0.628"></svg>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section class="step" style="margin-top:90px" aria-labelledby="g">
+    <h2 id="g">このページの言葉</h2>
+    <div class="card"><dl class="gloss" id="gloss"></dl></div>
+  </section>
+
+  <p class="foot">数字はすべて卒論（長い版）<code>results/paper_asj7/main.tex</code>の 2026-12-16 時点の値です。表の番号は本文の並び順です。手順1と2は1章、手順3から7は2章、手順8と9は3章、手順10は表2、手順11は表3（疑似喉マイク）と表4（字母誤り率）、手順12は表5（各学習回の検定）と表6（融合する相手を替えた対照）、手順13は表7（上乗せの切り分け）と表5、手順14は表8（VibraVox）、手順15は表9（計算量）、手順16は4.1節と表2、手順17は5章、手順18は6章にもとづきます。手順3から7の絵とマス目は模式図で、数値を表しません。手順13の点の位置は、認識器ごとに目盛りを拡大しています。</p>
+</div>
+</main>
+
+<script>
+(() => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const el = (tag, a, p) => { const e = document.createElementNS(ns, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+  const T = (p, x, y, s, c, ex) => { const t = el('text', Object.assign({ x, y, class: c || 't' }, ex || {}), p); t.textContent = s; return t; };
+  const TL = (p, x, y, lines, c, lh, ex) => lines.map((s, i) => T(p, x, y + i * (lh || 20), s, c, ex));
+  const R = (p, x, y, w, h, cls, ex) => el('rect', Object.assign({ x, y, width: w, height: h, rx: 6, class: cls }, ex || {}), p);
+  const L = (p, x1, y1, x2, y2, cls, ex) => el('path', Object.assign({ d: `M${x1} ${y1} L${x2} ${y2}`, class: cls || 'ln' }, ex || {}), p);
+  const AR = (p, x1, y1, x2, y2, acc) => el('path', { d: `M${x1} ${y1} L${x2} ${y2}`, class: 'ar' + (acc ? ' a' : '') }, p);
+  const MID = 'middle', END = 'end';
+  const f3 = v => v.toFixed(3);
+  const clear = svg => { while (svg.firstChild) svg.removeChild(svg.firstChild); };
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const INK = 'fill:var(--foreground)';
+  // Bars use these roles: ink (no processing), light ink (TAPS SE), teal (ours), amber (air mic), bad (worse than no processing)
+  const BAR = {
+    none: { cls: 'ink', ex: { opacity: .55 } },
+    taps: { cls: 'ink', ex: { opacity: .28 } },
+    ce: { cls: 'acc', ex: { opacity: .5 } },
+    gen: { cls: 'acc', ex: { opacity: .8 } },
+    fus: { cls: 'acc', ex: {} },
+    air: { cls: 'och', ex: {} },
+    bad: { cls: 'rd', ex: { opacity: .85 } },
+  };
+  const bar = (p, x, y, w, h, kind) => { const b = BAR[kind]; return R(p, x, y, Math.max(0.5, w), h, b.cls + ' grow', Object.assign({ rx: 3 }, b.ex)); };
+
+  // toggle builder
+  function toggle(id, items, init, cb) {
+    const box = $(id); let cur = init;
+    items.forEach((it, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = it; b.setAttribute('aria-pressed', String(i === init));
+      b.addEventListener('click', () => { cur = i; [...box.children].forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); cb(i); });
+      box.appendChild(b);
+    });
+    cb(init);
+  }
+
+  // dot plot on a zoomed axis; baseIdx is the reference row
+  function dotPlot(p, lx, x0, w, y0, rowH, items, baseIdx, hiIdx) {
+    const vs = items.map(i => i[1]), lo = Math.min(...vs), up = Math.max(...vs), span = (up - lo) || 1;
+    const px = v => x0 + ((v - lo) / span) * (w - 90);
+    const bx = px(items[baseIdx][1]);
+    L(p, bx, y0 - 6, bx, y0 + rowH * items.length - 6, 'ln', { 'stroke-dasharray': '5 5' });
+    items.forEach((it, i) => {
+      const y = y0 + i * rowH + rowH / 2 - 6, x = px(it[1]), hi = i === hiIdx;
+      T(p, lx, y + 5, it[0], 't', hi ? { style: 'fill:var(--acc)' } : {});
+      if (i !== baseIdx) el('path', { d: `M${bx.toFixed(1)} ${y} L${x.toFixed(1)} ${y}`, class: 'sl grow', style: `stroke:${it[1] < items[baseIdx][1] ? 'var(--acc)' : 'var(--bad)'};stroke-width:4` }, p);
+      el('circle', { cx: x.toFixed(1), cy: y, r: 8, class: hi ? 'acc' : 'ink', opacity: hi ? 1 : .6 }, p);
+      T(p, x0 + w - 44, y + 5, f3(it[1]), 'tm', hi ? { style: 'font-weight:900;fill:var(--foreground)' } : {});
+    });
+  }
+
+  // small spectrum panel (schematic): curve y(t), t in 0..1 = 0 to 8 kHz; cut sets t>=.5 to the floor
+  function spec(p, x, y, w, h, fn, cut, color) {
+    R(p, x, y, w, h, 's', { 'stroke-width': 1.5 });
+    L(p, x + w / 2, y + 6, x + w / 2, y + h - 6, 'ln', { 'stroke-dasharray': '4 4', 'stroke-width': 1.5 });
+    const pts = [];
+    for (let i = 0; i <= 40; i++) { const t = i / 40; const v = cut && t >= .5 ? 0.02 : fn(t); pts.push(`${(x + 8 + t * (w - 16)).toFixed(1)} ${(y + h - 8 - clamp(v) * (h - 18)).toFixed(1)}`); }
+    el('path', { d: 'M' + pts.join(' L'), class: 'sl', style: `stroke:${color};stroke-width:3` }, p);
+  }
+
+  // 1: neck and two mics, two CER bars
+  (svg => {
+    el('circle', { cx: 110, cy: 66, r: 36, class: 's' }, svg);
+    el('circle', { cx: 124, cy: 58, r: 3.5, class: 'ink' }, svg);
+    el('path', { d: 'M96 98 L96 148 M124 98 L124 148', class: 'sl' }, svg);
+    el('path', { d: 'M30 262 Q36 156 96 148 L124 148 Q184 156 190 262', class: 's' }, svg);
+    R(svg, 97, 112, 26, 16, 'ink', { rx: 4 });
+    L(svg, 124, 120, 214, 138, 'ln'); T(svg, 222, 136, '喉マイク', 'tb'); T(svg, 222, 158, '首の振動を拾う', 'ts');
+    el('circle', { cx: 172, cy: 86, r: 9, class: 'och' }, svg);
+    L(svg, 178, 78, 214, 52, 'ln'); T(svg, 222, 52, '気導マイク', 'tb', { style: 'fill:var(--och-t)' }); T(svg, 222, 72, '口から空気中を伝わる音を拾う', 'ts');
+    TL(svg, 222, 196, ['騒音を拾いにくい。', 'ただし高域が弱い。'], 'ts', 18);
+    T(svg, 400, 40, 'Whisper-small の CER（TAPS）', 'tb');
+    T(svg, 400, 100, '喉マイク', 't'); bar(svg, 490, 80, 0.447 * 440, 30, 'none'); T(svg, 490 + 0.447 * 440 + 10, 101, '0.447', 'tm');
+    T(svg, 400, 156, '気導マイク', 't', { style: 'fill:var(--och-t)' }); bar(svg, 490, 136, 0.126 * 440, 30, 'air'); T(svg, 490 + 0.126 * 440 + 10, 157, '0.126', 'tm');
+    T(svg, 400, 212, '喉マイクは、気導マイクの3倍以上。', 't');
+    T(svg, 400, 236, '棒の長さは CER。0 から同じ目盛り。', 'ts');
+  })($('p1'));
+
+  // 2: pipeline and three questions
+  (svg => {
+    TL(svg, 300, 22, ['先行研究：SE は信号の品質を上げても、', 'ASR を悪化させうる'], 'ts', 16, { 'text-anchor': MID });
+    R(svg, 20, 70, 150, 56, 's'); T(svg, 95, 104, '喉マイク音声', 't', { 'text-anchor': MID });
+    AR(svg, 170, 98, 215, 98);
+    R(svg, 215, 70, 170, 56, 'lavf', { style: 'stroke:var(--acc);stroke-width:2.5;stroke-dasharray:7 6' }); T(svg, 300, 106, '前処理', 'tb', { 'text-anchor': MID, style: 'fill:var(--acc)' });
+    AR(svg, 385, 98, 430, 98);
+    R(svg, 430, 70, 140, 56, 's'); T(svg, 500, 104, '認識器', 't', { 'text-anchor': MID });
+    AR(svg, 570, 98, 615, 98);
+    R(svg, 615, 70, 125, 56, 's'); T(svg, 677, 104, '文字', 't', { 'text-anchor': MID });
+    L(svg, 300, 126, 300, 146, 'ln'); L(svg, 135, 146, 625, 146, 'ln');
+    [135, 380, 625].forEach(x => L(svg, x, 146, x, 166, 'ln'));
+    const Q = [['1', ['前処理が認識を', '助ける条件は？'], '認識器と学習方法を替えて調べる'],
+      ['2', ['ASR 損失で学習した', 'SE を生成モデルと', '組み合わせると、', '何が加わる？'], ''],
+      ['3', ['その改善に関わる', '信号の特徴量は？'], '']];
+    Q.forEach((q, i) => {
+      const x = 20 + i * 245;
+      R(svg, x, 166, 230, 118, 's');
+      el('circle', { cx: x + 24, cy: 192, r: 13, class: 'acc' }, svg); T(svg, x + 24, 198, q[0], 'tw', { 'text-anchor': MID });
+      TL(svg, x + 48, 197, q[1], 't', 22);
+      if (q[2]) T(svg, x + 16, 268, q[2], 'ts');
+    });
+    T(svg, 20, 314, 'Hauret らの評価は1種の音素認識器だけ。汎用の帯域拡張や声質変換は、喉マイクで悪化した報告もある。', 'ts');
+  })($('p2'));
+
+  // 3: generative model
+  (svg => {
+    T(svg, 20, 26, '学習（適応）', 'tb');
+    R(svg, 20, 40, 250, 84, 's');
+    TL(svg, 34, 64, ['事前学習済みの生成モデル', '4.3億パラメータ・24層 Transformer', '英語約6万時間で事前学習'], 't', 20).forEach((t, i) => { if (i) t.setAttribute('class', 'ts'); });
+    // pair
+    R(svg, 330, 44, 110, 34, 's'); T(svg, 385, 66, '喉マイク音声', 'ts', { 'text-anchor': MID });
+    R(svg, 330, 88, 110, 34, 's', { style: 'stroke:var(--och);stroke-width:2.5' }); T(svg, 385, 110, '気導マイク音声', 'ts', { 'text-anchor': MID });
+    T(svg, 385, 36, '対データ', 't', { 'text-anchor': MID });
+    AR(svg, 272, 82, 322, 82, true); T(svg, 297, 72, '適応', 'ts', { 'text-anchor': MID });
+    AR(svg, 442, 82, 492, 82, true);
+    R(svg, 492, 46, 180, 74, 'lavf', { style: 'stroke:var(--acc);stroke-width:2.5' }); TL(svg, 582, 78, ['適応した', '生成モデル'], 't', 22, { 'text-anchor': MID });
+    L(svg, 20, 150, 740, 150, 'ln', { 'stroke-dasharray': '4 6' });
+    T(svg, 20, 180, '推論', 'tb');
+    R(svg, 20, 200, 90, 44, 's'); T(svg, 65, 227, '雑音', 't', { 'text-anchor': MID });
+    AR(svg, 110, 222, 150, 222, true);
+    R(svg, 150, 190, 150, 64, 's'); TL(svg, 225, 218, ['Euler 法', '20 ステップ'], 't', 22, { 'text-anchor': MID });
+    T(svg, 225, 274, '4 回くり返す', 'ts', { 'text-anchor': MID });
+    AR(svg, 300, 222, 340, 222, true);
+    for (let k = 0; k < 4; k++) {
+      const x = 340 + k * 74, g = el('g', {}, svg);
+      R(g, x, 198, 64, 48, 's', { 'stroke-width': 1.5 });
+      for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) R(g, x + 3 + c * 11.6, 201 + r * 14, 10, 12.5, 'ink', { rx: 1.5, opacity: (0.12 + 0.7 * clamp(0.5 + 0.5 * Math.sin(c * (1.3 + k * .4) + r * (1.9 - k * .3) + k))).toFixed(2) });
+      T(g, x + 32, 266, 'サンプル' + (k + 1), 'ts', { 'text-anchor': MID });
+    }
+    L(svg, 372, 296, 604, 296, 'ln'); T(svg, 488, 314, '振幅を平均する。位相は1つ目のものを使う', 'ts', { 'text-anchor': MID });
+    AR(svg, 640, 222, 672, 222, true);
+    R(svg, 672, 196, 78, 52, 'lavf', { style: 'stroke:var(--acc);stroke-width:2.5' }); T(svg, 711, 228, '生成×4', 'tb', { 'text-anchor': MID, style: 'fill:var(--acc)' });
+  })($('p3'));
+
+  // 4: CE-SE
+  (svg => {
+    R(svg, 20, 155, 110, 50, 's'); T(svg, 75, 185, '喉マイク音声', 'ts', { 'text-anchor': MID });
+    AR(svg, 130, 180, 168, 180);
+    R(svg, 170, 142, 150, 76, 'lavf', { style: 'stroke:var(--acc);stroke-width:2.5' });
+    T(svg, 245, 172, 'SE', 'tb', { 'text-anchor': MID, style: 'fill:var(--acc)' }); TL(svg, 245, 194, ['TAPS SE を初期値に', '追加学習'], 'ts', 16, { 'text-anchor': MID });
+    AR(svg, 320, 180, 358, 180); T(svg, 366, 186, 'ŝ', 'tb');
+    L(svg, 382, 172, 418, 112, 'ln'); AR(svg, 418, 112, 438, 112);
+    R(svg, 440, 82, 120, 60, 's', { style: 'stroke:var(--och);stroke-width:2.5' }); T(svg, 500, 108, '気導マイク音声 a', 'ts', { 'text-anchor': MID }); T(svg, 500, 128, 'と比べる', 'ts', { 'text-anchor': MID });
+    T(svg, 574, 96, 'Lr（再構成損失）', 't'); TL(svg, 574, 118, ['波形の L1 損失 ＋', '多重解像度 STFT 損失', '（512・1024・2048 点）'], 'ts', 16);
+    L(svg, 382, 190, 418, 252, 'ln'); AR(svg, 418, 252, 438, 252);
+    R(svg, 440, 224, 140, 56, 's', { style: 'stroke-width:3' }); TL(svg, 510, 248, ['Whisper-small', '重みは固定'], 't', 20, { 'text-anchor': MID });
+    AR(svg, 580, 252, 604, 252);
+    R(svg, 606, 228, 134, 48, 's'); T(svg, 673, 249, '正解テキスト y', 'ts', { 'text-anchor': MID }); T(svg, 673, 267, 'と比べる', 'ts', { 'text-anchor': MID });
+    T(svg, 440, 214, 'Lc（交差エントロピー損失）', 't');
+    el('path', { d: 'M510 282 L510 328 Q510 344 494 344 L262 344 Q245 344 245 328 L245 224', class: 'ar a', style: 'stroke-dasharray:7 6' }, svg);
+    T(svg, 380, 334, '勾配だけを SE に伝える', 'ts', { 'text-anchor': MID });
+    T(svg, 20, 30, 'L ＝ Lr ＋ λ Lc　（λ ＝ 10）', 'tb');
+    T(svg, 20, 52, 'Lr は気導マイク音声に近づける損失。Lc は Whisper が正解を出しやすくする損失。', 'ts');
+  })($('p4'));
+
+  // 5: fusion
+  const A5 = (c, r) => clamp(0.5 + 0.45 * Math.sin(c * 0.9 + r * 1.7));
+  const B5 = (c, r) => clamp(0.5 + 0.45 * Math.sin(c * 0.7 + r * 1.1 + 2.2));
+  const g5 = {};
+  (svg => {
+    const mk = (name, x, y, cls) => { const g = el('g', {}, svg), cells = []; R(g, x, y, 200, 64, 's', { 'stroke-width': 1.5, rx: 4 });
+      for (let c = 0; c < 8; c++) for (let r = 0; r < 3; r++) cells.push({ c, r, e: R(g, x + 3 + c * 24, y + 3 + (2 - r) * 20, 22, 18, cls, { rx: 2 }) }); g5[name] = cells; };
+    T(svg, 20, 30, '生成×4（G）', 'tb'); mk('G', 20, 40, 'ink');
+    T(svg, 20, 150, 'CE-SE（C）', 'tb', { 'stroke': 'none' }); mk('C', 20, 160, 'ink');
+    g5.G.forEach(({ c, r, e }) => e.setAttribute('opacity', (0.1 + 0.85 * A5(c, r)).toFixed(2)));
+    g5.C.forEach(({ c, r, e }) => e.setAttribute('opacity', (0.1 + 0.85 * B5(c, r)).toFixed(2)));
+    T(svg, 450, 190, 'マス目の濃さが、そのマスの振幅', 'ts');
+    AR(svg, 232, 72, 330, 118); AR(svg, 232, 192, 330, 150);
+    el('circle', { cx: 350, cy: 134, r: 24, class: 's' }, svg); T(svg, 350, 140, '混ぜる', 'ts', { 'text-anchor': MID });
+    AR(svg, 376, 134, 440, 134, true);
+    T(svg, 450, 30, '融合 Y', 'tb', { style: 'fill:var(--acc)' }); mk('Y', 450, 100, 'acc');
+    T(svg, 450, 210, '位相は G のものを使う', 'ts');
+    T(svg, 20, 250, 'Y ＝ { (1 − w) |G| ＋ w |C| } exp( j ∠G )', 'tm', { style: 'font-size:15px' });
+    T(svg, 20, 280, '', 'tb', { id: 'wl' });
+    T(svg, 20, 304, '512点の Hann 窓、シフト128点で STFT をかける。模式図で、数値は表さない。', 'ts');
+  })($('p5'));
+  const W_BTN = [['0.25', .25], ['0.5（卒論）', .5], ['0.75', .75]];
+  const wr = $('wr');
+  const setW = w => {
+    wr.value = String(w);
+    g5.Y.forEach(({ c, r, e }) => e.setAttribute('opacity', (0.1 + 0.85 * ((1 - w) * A5(c, r) + w * B5(c, r))).toFixed(2)));
+    $('wl').textContent = `w ＝ ${w.toFixed(2)}、1 − w ＝ ${(1 - w).toFixed(2)}` + (Math.abs(w - .5) < 1e-9 ? '（卒論の値）' : (w === 0 ? '（生成×4 だけ）' : w === 1 ? '（CE-SE だけ）' : ''));
+    [...$('wbtn').children].forEach((b, i) => b.setAttribute('aria-pressed', String(Math.abs(W_BTN[i][1] - w) < 1e-9)));
+  };
+  W_BTN.forEach(([s, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s; b.addEventListener('click', () => setW(v)); $('wbtn').appendChild(b); });
+  wr.addEventListener('input', () => setW(+wr.value));
+  setW(.5);
+
+  // 6: pseudo throat mic + jamo
+  (svg => {
+    T(svg, 20, 24, '疑似喉マイクの作り方', 'tb');
+    T(svg, 20, 42, '周波数ごとの強さ（模式図）。破線は 4 kHz。', 'ts');
+    const air = t => 0.78 - 0.18 * t + 0.1 * Math.sin(t * 17) * (1 - t);
+    const tr = t => air(t) * (1 - 0.72 * Math.pow(t, 0.8));
+    spec(svg, 20, 56, 130, 84, air, false, 'var(--och)'); T(svg, 85, 158, '気導マイク音声', 'ts', { 'text-anchor': MID });
+    AR(svg, 156, 98, 224, 98); T(svg, 190, 88, '× H(f)', 'ts', { 'text-anchor': MID });
+    spec(svg, 230, 56, 130, 84, tr, false, 'var(--foreground)'); T(svg, 295, 158, '周波数特性を変えた音', 'ts', { 'text-anchor': MID });
+    AR(svg, 366, 98, 434, 98); TL(svg, 400, 68, ['4 kHz 以上', 'を 0 にする'], 'ts', 15, { 'text-anchor': MID });
+    spec(svg, 440, 56, 130, 84, tr, true, 'var(--foreground)'); T(svg, 505, 158, '疑似喉マイク', 'tb', { 'text-anchor': MID });
+    TL(svg, 596, 70, ['H(f) は、声のあるフレー', 'ムの、喉マイクと気導', 'マイクのパワー比の', '平方根（周波数ごと）'], 'ts', 17);
+    L(svg, 20, 186, 740, 186, 'ln', { 'stroke-dasharray': '4 6' });
+    T(svg, 20, 214, '字母誤り率の数え方', 'tb');
+    R(svg, 20, 232, 70, 70, 's'); T(svg, 55, 284, '칠', 't', { 'text-anchor': MID, style: 'font-size:46px;font-weight:800' });
+    AR(svg, 94, 267, 118, 267);
+    const J = [['ㅊ', '初声', true], ['ㅣ', '中声', false], ['ㄹ', '終声', false]];
+    J.forEach((j, i) => { const x = 122 + i * 66; R(svg, x, 240, 56, 54, 's', j[2] ? { style: 'stroke:var(--acc);stroke-width:3' } : {});
+      T(svg, x + 28, 274, j[0], 't', { 'text-anchor': MID, style: 'font-size:30px;font-weight:800' }); T(svg, x + 28, 312, j[1], 'ts', { 'text-anchor': MID }); });
+    T(svg, 122, 330, 'ㅊ は激音', 'ts', { style: 'fill:var(--acc)' });
+    const K = [['母音', ''], ['鼻音', 'ㄴㅁ'], ['平音', 'ㄱㄷㅂㅈ'], ['激音', 'ㅋㅌㅍㅊ'], ['摩擦音', 'ㅅㅆㅎ']];
+    T(svg, 350, 232, '字母の種類（5つ）', 't');
+    K.forEach((k, i) => { const x = 350 + (i % 3) * 130, y = 244 + Math.floor(i / 3) * 50, hi = i === 2 || i === 3;
+      R(svg, x, y, 122, 40, 's', hi ? { style: 'stroke:var(--acc);stroke-width:2.5' } : { style: 'stroke-width:1.5' });
+      T(svg, x + 10, y + 25, k[0], 't'); if (k[1]) T(svg, x + 54, y + 25, k[1], 't', { style: 'font-size:14px;font-weight:500' }); });
+    T(svg, 350, 362, '誤り ＝ 置換か脱落になった、正解の字母', 'ts');
+  })($('p6'));
+
+  // 7: envelope / detail, three operations
+  (svg => {
+    T(svg, 20, 26, 'D ＝ 融合と生成×4 の、対数振幅の差', 'tb');
+    const wig = t => 0.5 + 0.22 * Math.sin(t * 6.2 + 1) + 0.13 * Math.sin(t * 38) + 0.07 * Math.sin(t * 71 + 2);
+    const env = t => 0.5 + 0.22 * Math.sin(t * 6.2 + 1);
+    const det = t => 0.5 + 0.13 * Math.sin(t * 38) + 0.07 * Math.sin(t * 71 + 2);
+    const curve = (y, fn, color, w) => { R(svg, 20, y, 330, 74, 's', { 'stroke-width': 1.5, rx: 4 }); const pts = [];
+      for (let i = 0; i <= 80; i++) { const t = i / 80; pts.push(`${(28 + t * 314).toFixed(1)} ${(y + 70 - clamp(fn(t)) * 66).toFixed(1)}`); }
+      el('path', { d: 'M' + pts.join(' L'), class: 'sl', style: `stroke:${color};stroke-width:${w || 3}` }, svg); };
+    curve(40, wig, 'var(--foreground)'); T(svg, 358, 82, 'D', 'tb');
+    T(svg, 185, 128, '↓ ケフレンシー 0〜29 点だけ残す　＝　P', 'ts', { 'text-anchor': MID });
+    curve(140, env, 'var(--acc)', 4); T(svg, 358, 176, '包絡', 'tb', { style: 'fill:var(--acc)' }); T(svg, 358, 196, 'PD', 'tm');
+    curve(230, det, 'var(--muted-foreground)'); T(svg, 358, 266, '細部', 'tb'); T(svg, 358, 286, '(I−P)D', 'tm');
+    T(svg, 20, 328, '包絡 ＋ 細部 ＝ D。片方だけを、', 'ts'); T(svg, 20, 346, '生成×4 の対数振幅に加えて CER を測る。', 'ts');
+    // right: three operations
+    T(svg, 450, 26, '上乗せの出どころを調べる3つの操作', 'tb', { style: 'font-size:16px' });
+    const O = [['平均ゲイン', ['D を時間で平均した、', '周波数ごとの補正を加える', '（発話ごとに求める発話別EQ を含む）']],
+      ['包絡だけ・細部だけ', ['D の包絡か細部の片方だけを、', '生成×4 に加える']],
+      ['推定有声フレーム', ['約83% のフレームでだけ融合を使う。', '対照は、同じマスクを時間方向に', '巡回シフトしたもの']]];
+    O.forEach((o, i) => { const y = 40 + i * 104; R(svg, 450, y, 290, 92, 's');
+      el('circle', { cx: 472, cy: y + 24, r: 12, class: 'acc' }, svg); T(svg, 472, y + 29, String(i + 1), 'tw', { 'text-anchor': MID });
+      T(svg, 494, y + 29, o[0], 't'); TL(svg, 464, y + 52, o[1], 'ts', 16); });
+  })($('p7'));
+
+  // 8: data
+  (svg => {
+    T(svg, 20, 28, 'TAPS（韓国語）', 'tb');
+    T(svg, 20, 50, '各話者 100 発話。喉マイクは 8 kHz で収録', 'ts');
+    const dots = (y, n, rows, cls, op, lab, lab2) => { const per = Math.ceil(n / rows);
+      for (let i = 0; i < n; i++) el('circle', { cx: 130 + (i % per) * 22, cy: y + Math.floor(i / per) * 22, r: 8, class: cls, opacity: op }, svg);
+      T(svg, 20, y + 5, lab, 't'); T(svg, 20, y + 24, lab2, 'ts'); };
+    dots(86, 40, 4, 'ink', .5, 'train', '40話者');
+    dots(190, 10, 1, 'ink', .28, 'dev', '10話者');
+    dots(236, 10, 1, 'acc', 1, 'test', '10話者');
+    T(svg, 20, 290, '話者は train・dev・test で重ならない', 'ts');
+    L(svg, 380, 20, 380, 300, 'ln', { 'stroke-dasharray': '4 6' });
+    T(svg, 410, 28, 'VibraVox（仏語）', 'tb');
+    T(svg, 410, 50, 'speech_clean（静かな環境の読み上げ）', 'ts');
+    R(svg, 410, 80, 330, 60, 's'); T(svg, 426, 105, 'train', 't'); T(svg, 426, 126, '20,981 対', 'tb');
+    R(svg, 410, 160, 330, 76, 's', { style: 'stroke:var(--acc);stroke-width:2.5' }); T(svg, 426, 185, 'test', 't'); T(svg, 426, 206, '21 話者の 3,064 発話', 'tb'); T(svg, 426, 226, 'train と話者は重ならない', 'ts');
+    TL(svg, 410, 268, ['体内伝導マイクの音声と、同時に収録した', 'ヘッドセットの気導マイクの音声を使う'], 'ts', 18);
+  })($('p8'));
+
+  // 9: recognizers and evaluation
+  (svg => {
+    T(svg, 20, 26, 'Whisper 系（6種）', 'tb'); T(svg, 20, 46, 'Whisper と同じ形式の対数メルスペクトログラムが入力', 'ts');
+    ['Whisper-small', 'Whisper-base', 'Whisper-medium', 'Whisper-large-v3-turbo', 'Qwen3-ASR-1.7B', 'FT Whisper'].forEach((n, i) => {
+      const x = 20 + (i % 3) * 240, y = 58 + Math.floor(i / 3) * 46; R(svg, x, y, 228, 36, 's', { style: 'stroke-width:1.5' }); T(svg, x + 114, y + 24, n, 't', { 'text-anchor': MID }); });
+    T(svg, 20, 176, '系統の異なる認識器（3種）', 'tb'); T(svg, 20, 196, '入力や学習方法が違う', 'ts');
+    [['MMS-1B', '波形入力・CTC'], ['XLSR', '波形入力・CTC'], ['Zipformer', 'KsponSpeech で学習']].forEach((n, i) => {
+      const x = 20 + i * 240; R(svg, x, 208, 228, 52, 's', { style: 'stroke-width:1.5;stroke:var(--och)' }); T(svg, x + 114, 230, n[0], 't', { 'text-anchor': MID }); T(svg, x + 114, 250, n[1], 'ts', { 'text-anchor': MID }); });
+    L(svg, 20, 278, 740, 278, 'ln', { 'stroke-dasharray': '4 6' });
+    T(svg, 20, 302, '評価の流れ', 'tb');
+    const S = [['句読点を除く'], ['発話ごとの CER', '（1.0 で打ち切る）'], ['話者ごとの平均'], ['両側 Wilcoxon 検定', '（Holm 補正）']];
+    const xs = [20, 158, 424, 580];
+    const ws = [114, 242, 132, 160];
+    S.forEach((s, i) => { R(svg, xs[i], 314, ws[i], 48, 's', { style: 'stroke-width:1.5' }); TL(svg, xs[i] + ws[i] / 2, s.length > 1 ? 334 : 343, s, 'ts', 16, { 'text-anchor': MID, style: 'fill:var(--foreground)' }); if (i) AR(svg, xs[i - 1] + ws[i - 1] + 2, 338, xs[i] - 2, 338); });
+    T(svg, 20, 384, '10話者で、9種で補正した後の p の最小値は 0.018。VibraVox は7種。', 'ts');
+  })($('p9'));
+
+  // 10: main table
+  const MAIN = [['Whisper-small', .447, .230, .196, .169, .163, .126], ['Whisper-base', .655, .273, .267, .205, .201, null], ['Whisper-medium', .337, .196, .169, .150, .144, null],
+    ['Whisper-turbo', .257, .170, .141, .131, .125, .103], ['FT Whisper', .138, .146, .121, .100, .092, null], ['Qwen3-ASR', .243, .136, .114, .097, .094, .072],
+    ['XLSR', .584, .222, .279, .161, .163, null], ['MMS-1B', .497, .350, .354, .284, .285, null], ['Zipformer', .997, .542, .791, .433, .483, null]];
+  const M10 = ['W-small', 'W-base', 'W-medium', 'W-turbo', 'W-FT', 'Qwen3', 'XLSR', 'MMS-1B', 'Zipformer'];
+  const draw10 = i => {
+    const svg = $('p10'); clear(svg); const r = MAIN[i], rows = [['処理なし', r[1], 'none'], ['TAPS SE', r[2], 'taps'], ['CE-SE', r[3], 'ce'], ['生成×4', r[4], 'gen'], ['融合', r[5], 'fus']];
+    if (r[6] !== null) rows.push(['気導マイク', r[6], 'air']);
+    T(svg, 20, 28, r[0] + '（TAPS test の CER）', 'tb');
+    L(svg, 170, 40, 170, 40 + rows.length * 42 + 4, 'ln');
+    const mins = Math.min(r[1], r[2], r[3], r[4], r[5]);
+    rows.forEach((x, k) => { const y = 50 + k * 42; T(svg, 24, y + 21, x[0], 't', x[2] === 'fus' || x[2] === 'gen' ? { style: 'fill:var(--acc)' } : x[2] === 'air' ? { style: 'fill:var(--och-t)' } : {});
+      bar(svg, 171, y, x[1] * 480, 30, x[2]); T(svg, 171 + x[1] * 480 + 10, y + 21, f3(x[1]), 'tm', x[1] === mins && x[2] !== 'air' ? { style: 'font-weight:900;fill:var(--foreground)' } : {}); });
+    T(svg, 170, 50 + rows.length * 42 + 22, '棒の長さは CER。0 から、どの認識器も同じ目盛り。太字は、喉マイク入力の条件で最小。', 'ts');
+  };
+  toggle('t10', M10, 0, draw10);
+
+  // 11: pseudo + jamo
+  (svg => {
+    T(svg, 20, 28, 'Whisper-small の CER（TAPS test）', 'tb');
+    [['疑似喉マイク', .130, 'taps'], ['気導マイク', .126, 'air'], ['喉マイク', .448, 'none']].forEach((x, k) => { const y = 44 + k * 38; T(svg, 24, y + 20, x[0], 't', x[2] === 'air' ? { style: 'fill:var(--och-t)' } : {}); bar(svg, 190, y, x[1] * 480, 28, x[2]); T(svg, 190 + x[1] * 480 + 10, y + 20, f3(x[1]), 'tm'); });
+    L(svg, 190, 38, 190, 160, 'ln');
+    L(svg, 20, 176, 740, 176, 'ln', { 'stroke-dasharray': '4 6' });
+    T(svg, 20, 204, '字母ごとの誤り率（Whisper-small、309発話、探索的）', 'tb');
+    const cx = [24, 120, 270, 360, 450, 540], H = ['種類', '字母数', 'なし', '生成×4', '気導', '残り r'];
+    H.forEach((h, i) => T(svg, cx[i], 232, h, 'ts', { 'text-anchor': i === 0 ? 'start' : 'start' }));
+    const J = [['母音', 14104, .282, .050, .021, '13%'], ['鼻音', 1151, .321, .045, .017, '9%'], ['平音', 5112, .277, .034, .010, '10%'], ['激音', 1067, .423, .094, .023, '18%'], ['摩擦音', 2712, .225, .054, .021, '19%']];
+    J.forEach((j, k) => { const y = 242 + k * 34, hi = k === 2 || k === 3;
+      if (hi) R(svg, 14, y - 2, 600, 32, 'lavf', { style: 'stroke:var(--acc);stroke-width:2;fill:none' });
+      T(svg, cx[0], y + 20, j[0], 't'); T(svg, cx[1], y + 20, j[1].toLocaleString('en-US'), 'tm');
+      bar(svg, 270, y + 4, j[2] * 70, 20, 'none'); T(svg, 270 + j[2] * 70 + 6, y + 20, f3(j[2]), 'tm');
+      T(svg, cx[3] + 0, y + 20, f3(j[3]), 'tm', { style: 'fill:var(--acc);font-weight:700' }); T(svg, cx[4] + 0, y + 20, f3(j[4]), 'tm', { style: 'fill:var(--och-t)' });
+      T(svg, cx[5], y + 20, j[5], 't', hi ? { style: 'fill:var(--acc)' } : {}); });
+    TL(svg, 630, 262, ['枠で囲んだ2行は、', '平音と激音の比較。', '結果を見てから', '選んだ比較です'], 'ts', 17);
+  })($('p11'));
+
+  // 12: significance grid + controls
+  const SIG = [['Whisper-small', .169, .163, [[.020, 1], [.018, 1], [.018, 1]]], ['Whisper-base', .205, .201, [[.422, 0], [.029, 1], [.137, 0]]],
+    ['Whisper-medium', .150, .144, [[.018, 1], [.018, 1], [.018, 1]]], ['Whisper-turbo', .131, .125, [[.018, 1], [.018, 1], [.018, 1]]],
+    ['FT Whisper', .100, .092, [[.018, 1], [.018, 1], [.018, 1]]], ['Qwen3-ASR', .097, .094, [[.422, 0], [.480, 0], [1.000, 0]]]];
+  const CTRL = [['W-small', .169, .172, .172, .168, .163], ['W-medium', .150, .150, .151, .147, .144], ['W-turbo', .131, .130, .129, .128, .125], ['W-FT', .100, .099, .098, .095, .092], ['Qwen3', .097, .099, .100, .096, .094]];
+  const draw12 = i => {
+    const svg = $('p12'); clear(svg);
+    T(svg, 20, 26, '融合は生成×4 より有意に低いか', 'tb');
+    T(svg, 20, 46, '○ 有意（補正後 p < 0.05）、× 有意でない。数字は補正後の p', 'ts');
+    const hx = [226, 318, 410], hd = ['元の学習', '学習し直し1', '学習し直し2'];
+    hd.forEach((h, k) => T(svg, hx[k], 76, h, 'ts', { 'text-anchor': MID }));
+    T(svg, 20, 76, '生成×4 → 融合（元の学習）', 'ts', { style: 'display:none' });
+    SIG.forEach((s, r) => { const y = 92 + r * 40;
+      T(svg, 20, y + 16, s[0], 't'); T(svg, 20, y + 33, f3(s[1]) + ' → ' + f3(s[2]), 'tm');
+      s[3].forEach((c, k) => { const cx = hx[k];
+        if (c[1]) el('circle', { cx, cy: y + 14, r: 9, class: 'acc' }, svg); else el('circle', { cx, cy: y + 14, r: 9, class: 'sl', style: 'stroke:var(--muted-foreground);stroke-width:2' }, svg);
+        T(svg, cx + 16, y + 19, c[0].toFixed(3), 'tm'); }); });
+    T(svg, 20, 342, '左は、各学習回の CER の変化（元の学習）と検定。', 'ts', { style: 'display:none' });
+    L(svg, 484, 30, 484, 330, 'ln', { 'stroke-dasharray': '4 6' });
+    const c = CTRL[i];
+    T(svg, 500, 26, c[0] + '：生成×4 に混ぜる相手', 'tb');
+    T(svg, 500, 46, '点の位置だけを比べる（目盛りは拡大）', 'ts');
+    dotPlot(svg, 500, 622, 128, 70, 48, [['生成×4 だけ', c[1]], ['＋ TAPS SE', c[2]], ['＋ λ=0 の SE', c[3]], ['＋ SSL-MSE', c[4]], ['＋ CE-SE', c[5]]], 0, 4);
+    T(svg, 500, 330, '破線は生成×4 だけ。元の学習の CER。', 'ts');
+  };
+  toggle('t12', CTRL.map(c => c[0]), 3, draw12);
+
+  // 13: components
+  const WHY = [['Whisper-small', .169, .170, .166, .169, .163, '包絡だけの補正後 p は 0.078 で、有意ではありません。融合は生成×4 より有意に低くなりました（p は 0.020）。'],
+    ['Whisper-medium', .150, .151, .146, .151, .144, '包絡だけで生成×4 より有意に低くなりました（p は 0.049）。包絡だけと融合の差は有意ではありません（p は 0.193）。'],
+    ['Whisper-turbo', .131, .131, .126, .132, .125, '包絡だけで生成×4 より有意に低くなりました（p は 0.018）。包絡だけと融合の差は有意ではありません（p は 0.232）。'],
+    ['FT Whisper', .100, .100, .096, .099, .092, '包絡だけで生成×4 より有意に低くなりました（p は 0.027）。包絡だけと融合の差は有意ではありません（p は 0.068）。'],
+    ['Qwen3-ASR', .097, .096, .097, .099, .094, '包絡だけでは改善しませんでした（p は 1.000）。融合は包絡だけより有意に低くなりました（p は 0.031）。'],
+    ['Zipformer', .433, .417, .510, .444, .483, '発話別EQだけで生成×4 より 3.6% 低くなり、10話者全員で下がりました。包絡だけは +17.7% で、融合の +11.7% より悪化しました。']];
+  const draw13 = i => {
+    const svg = $('p13'); clear(svg); const w = WHY[i];
+    T(svg, 20, 24, w[0] + '（元の学習の CER）', 'tb');
+    T(svg, 20, 44, '点の位置だけを比べる。目盛りは認識器ごとに拡大。破線は生成×4。', 'ts');
+    dotPlot(svg, 24, 230, 480, 58, 40, [['生成×4', w[1]], ['発話別EQ', w[2]], ['包絡だけ', w[3]], ['細部だけ', w[4]], ['融合', w[5]]], 0, 4);
+    $('n13').textContent = w[6];
+  };
+  toggle('t13', WHY.map(w => w[0]), 2, draw13);
+
+  // 14: VibraVox
+  const VB = { rec: ['W-small', 'W-base', 'W-medium', 'W-turbo', 'Qwen3', 'XLSR（仏語）', 'MMS（仏語）'],
+    none: [.422, .536, .366, .269, .242, .275, .258], taps: [.711, .755, .718, .654, .594, .501, .577], gt: [.559, .594, .542, .497, .454, null, null],
+    rc: [.256, .313, .212, .163, .154, .163, .187], ce: [.153, .226, .114, .081, .081, .128, .131], gen: [.087, .123, .067, .053, .046, .063, .076], fus: [.079, .119, .059, .045, .041, .058, .067] };
+  const draw14 = i => {
+    const svg = $('p14'); clear(svg); const n = VB.none[i];
+    T(svg, 20, 26, VB.rec[i] + '：VibraVox test の CER', 'tb');
+    T(svg, 20, 56, 'TAPS で学習したまま使う', 't', { style: 'fill:var(--bad)' });
+    const rows = [['処理なし', n, 'none', 70], ['TAPS SE', VB.taps[i], 'bad', 104]];
+    if (VB.gt[i] !== null) rows.push(['生成×4', VB.gt[i], 'bad', 138]);
+    const rows2 = [['再構成のみ', VB.rc[i], 'taps', 226], ['CE-SE', VB.ce[i], 'ce', 260], ['生成×4', VB.gen[i], 'gen', 294], ['融合', VB.fus[i], 'fus', 328]];
+    L(svg, 180, 62, 180, 346, 'ln');
+    const row = x => { T(svg, 24, x[3] + 20, x[0], 't'); bar(svg, 181, x[3], x[1] * 620, 28, x[2]); T(svg, 181 + x[1] * 620 + 10, x[3] + 20, f3(x[1]), 'tm'); };
+    rows.forEach(row);
+    if (VB.gt[i] === null) T(svg, 24, 164, '生成×4（TAPS で学習）は、この認識器では未評価', 'ts');
+    T(svg, 20, 208, 'VibraVox で適応し直す', 't', { style: 'fill:var(--acc)' });
+    rows2.forEach(row);
+    T(svg, 20, 384, '棒の長さは CER。0 から同じ目盛り。赤みの棒は、処理なしより悪い。', 'ts');
+    T(svg, 20, 408, '1,000対（約1.3時間）の適応でも、全データ約26時間での改善量の約78〜86%が得られた', 'ts');
+    T(svg, 20, 428, '（Whisper-small・turbo・Qwen3、1回の生成、1回の試行）。', 'ts');
+  };
+  toggle('t14', VB.rec, 0, draw14);
+
+  // 15: compute
+  (svg => {
+    T(svg, 20, 26, '生成モデルの推論時間（100発話）', 'tb');
+    [['20 ステップ × 4 サンプル（本稿）', 405, 'fus'], ['5 × 4', 115, 'gen'], ['5 × 1', 41, 'ce']].forEach((x, k) => { const y = 66 + k * 70; T(svg, 20, y - 8, x[0], 'ts'); bar(svg, 20, y, x[1] * 0.78, 30, x[2]); T(svg, 20 + x[1] * 0.78 + 10, y + 21, x[1] + ' s', 'tm'); });
+    TL(svg, 20, 262, ['同じ100発話。モデルの読み込みを含む', '一括の時間（RTX PRO 6000）。', '1発話あたり約4.1秒から約0.41秒で、約1/10。'], 'ts', 18);
+    L(svg, 400, 30, 400, 310, 'ln', { 'stroke-dasharray': '4 6' });
+    T(svg, 420, 26, '融合の CER：20×4 と 5×1', 'tb');
+    const H = [['認識器', 420], ['20×4', 556], ['5×1', 624], ['p', 690]];
+    H.forEach(h => T(svg, h[1], 52, h[0], 'ts'));
+    const S = [['Whisper-small', .163, .164, 1.000, ''], ['Whisper-base', .201, .206, .041, '+2.3%'], ['Whisper-medium', .144, .144, 1.000, ''], ['FT Whisper', .092, .095, .186, ''], ['XLSR', .163, .170, .018, '+4.3%'], ['Zipformer', .483, .536, .018, '+11.0%']];
+    S.forEach((s, k) => { const y = 66 + k * 36, sig = s[3] < .05;
+      T(svg, 420, y + 18, s[0], 't'); T(svg, 556, y + 18, f3(s[1]), 'tm'); T(svg, 624, y + 18, f3(s[2]), 'tm');
+      T(svg, 690, y + 18, s[3].toFixed(3), 'tm', sig ? { style: 'font-weight:900;fill:var(--foreground)' } : {}); if (s[4]) T(svg, 690, y + 34, s[4], 'ts', { style: 'fill:var(--bad)' }); });
+    TL(svg, 420, 296, ['p は話者単位の Wilcoxon 検定の', 'Holm 補正後。0.05 未満が有意。'], 'ts', 16);
+  })($('p15'));
+
+  // 16: 2 x 3 grid
+  (svg => {
+    T(svg, 20, 26, 'Whisper-small の CER。処理なしは 0.447', 'tb');
+    const cols = ['適応なし', '別の喉マイクで適応したまま', '対象の喉マイクで適応'], rows = ['事前学習あり', '乱数初期値から'];
+    const cx = [170, 366, 562], cw = 186;
+    cols.forEach((c, i) => TL(svg, cx[i] + cw / 2, 62, i === 1 ? ['別の喉マイクで', '適応したまま'] : i === 2 ? ['対象の喉マイクで', '適応'] : ['適応なし'], 't', 18, { 'text-anchor': MID }));
+    rows.forEach((r, j) => TL(svg, 20, 150 + j * 130, j ? ['乱数初期値', '（事前学習なし）'] : ['事前学習あり'], 't', 20));
+    const cell = (i, j, kind, big, sub) => { const x = cx[i], y = 92 + j * 130;
+      if (kind === 'hole') { R(svg, x, y, cw, 112, 'hole'); TL(svg, x + cw / 2, y + 56, big, 't', 22, { 'text-anchor': MID }); return; }
+      if (kind === 'na') { R(svg, x, y, cw, 112, 's', { style: 'stroke-width:1.2;opacity:.35' }); T(svg, x + cw / 2, y + 62, '―', 't', { 'text-anchor': MID }); return; }
+      const good = kind === 'good';
+      R(svg, x, y, cw, 112, 's', { style: good ? 'stroke:var(--acc);stroke-width:3' : 'stroke:var(--bad);stroke-width:3' });
+      T(svg, x + cw / 2, y + 56, big, 'tb', { 'text-anchor': MID, style: 'font-size:32px;font-weight:900;' + (good ? 'fill:var(--acc)' : 'fill:var(--bad)') });
+      T(svg, x + cw / 2, y + 82, good ? '下がる' : '悪化', 't', { 'text-anchor': MID, style: good ? 'fill:var(--acc)' : 'fill:var(--bad)' });
+      T(svg, x + cw / 2, y + 100, sub, 'ts', { 'text-anchor': MID }); };
+    cell(0, 0, 'hole', ['未評価'], '');
+    cell(1, 0, 'bad', '0.628', '1回の生成');
+    cell(2, 0, 'good', '0.169', '生成×4');
+    cell(0, 1, 'na'); cell(1, 1, 'na');
+    cell(2, 1, 'bad', '0.551', '同じ2万回の更新');
+    T(svg, 20, 354, '悪化は、処理なしの 0.447 より高い値。', 'ts');
+  })($('p16'));
+
+  // 17: limits
+  (svg => {
+    const Lm = [['未知の機器', '今回は喉マイクごとに対データで適応した。未知の機器への汎化は未確認'], ['同一コーパスの中', 'VibraVox も、話者は重ならないが同じコーパス内の評価'], ['騒音下', '収録音声のみで評価。喉マイクを使う主な理由の騒音下は未評価'],
+      ['学習ごとの違い', '系統の異なる認識器では、悪化の大きさが学習ごとに変わった'], ['少量データ', 'VibraVox の少量の対データでの結果は、1回の試行']];
+    Lm.forEach((m, i) => { const x = 20 + (i % 3) * 245, y = 20 + Math.floor(i / 3) * 140, w = 230;
+      R(svg, x, y, w, 124, 's', { style: 'stroke-width:1.5;stroke-dasharray:6 6' }); T(svg, x + 16, y + 30, m[0], 'tb');
+      const ln = m[1]; const a = ln.slice(0, 15), b = ln.slice(15, 30), c = ln.slice(30, 45), d = ln.slice(45);
+      TL(svg, x + 16, y + 56, [a, b, c, d].filter(Boolean), 'ts', 17); });
+  })($('p17'));
+
+  // glossary
+  const GL = [['喉マイク', '首に当てて、皮膚の振動を拾うマイク。', 0], ['気導マイク', '口から空気中を伝わる音を拾う、普通のマイク。', 0], ['前処理', '音声を認識器に入れる前に変換する処理。', 1],
+    ['SE（音声強調）', '代表的な前処理。', 0], ['CER', '文字誤り率。低いほど、正しく認識できている。', 0], ['対データ', '喉マイクと気導マイクで同時に収録した音声の組。', 0], ['適応', '対データで、事前学習済みのモデルを追加学習すること。', 0],
+    ['生成×4', '生成モデルの出力4個の振幅を平均し、位相は1つ目を使った出力。', 1], ['TAPS', '韓国語の、喉マイクと気導マイクの同時収録コーパス。', 0], ['TAPS SE', 'TAPS で公開されている SE-Conformer。再構成損失で学習されている。', 0],
+    ['CE-SE', 'TAPS SE から、再構成損失と Whisper-small の CE 損失で追加学習した SE。卒論の図1では「Whisper用SE」と呼ぶ。', 1], ['融合', '生成×4 と CE-SE の振幅だけを重み付きで平均し、位相は生成×4 のものを使う操作。', 1],
+    ['上乗せ', '融合で、生成×4 から加わる CER の改善。', 1], ['対照', '理由を調べるために置く、比較のための条件。', 0], ['疑似喉マイク', '気導マイク音声に、周波数ごとの比 H(f) をかけ、4 kHz 以上の係数を 0 にした音。', 0],
+    ['字母誤り率', 'ハングルの音節を字母に分け、置換か脱落になった正解の字母の割合を、種類ごとに数えたもの。', 0], ['平均ゲイン', '融合と生成×4 の対数振幅の差を時間で平均した、周波数ごとの補正。', 0], ['発話別EQ', '同じ発話の融合から求めた平均ゲイン。', 0],
+    ['包絡', '対数振幅の差のうち、ケフレンシー 0〜29 点だけ残した、スペクトルの大まかな形。', 0], ['細部', '対数振幅の差から包絡を引いた、細かい凹凸。', 0], ['推定有声フレーム', '2 kHz 未満のパワーの割合が 0.5 を超える、無音でないフレーム。生成×4 の出力から決める。', 0],
+    ['Whisper 系', 'Whisper と同じ形式の対数メルスペクトログラムを入力とする6種。', 0], ['系統の異なる認識器', 'MMS-1B、XLSR、Zipformer の3種。', 0], ['元の学習', '最初に学習したモデル。学習し直し1・2は、計算環境を変えて学習し直したもの。', 0],
+    ['字母', 'ハングルの子音字と母音字。音節は、初声・中声・終声の字母からなる。激音は ㅋㅌㅍㅊ、平音は ㄱㄷㅂㅈ。', 0], ['ケフレンシー', '対数スペクトルの凹凸の細かさを表す軸（単位は点）。小さい値ほど大まかな形。0〜29 点だけ残したものが包絡。', 0],
+    ['乱数初期値', '事前学習をせず、乱数で初期化したモデルから、同じ2万回の更新で学習すること。', 0], ['VibraVox', '仏語の、体内伝導マイクと気導マイクの同時収録コーパス。', 0],
+    ['Wilcoxon 検定・Holm 補正', '話者ごとの平均 CER を対にして比べる検定と、その多重比較の補正。', 0], ['探索的', '結果を見て選んだ比較を含むので、確かめた結論としては扱わない。', 0], ['有意', '話者単位の Wilcoxon 検定の Holm 補正後 p が 0.05 未満。有意でないことは、同等という意味ではない。', 0]];
+  GL.forEach(g => { const d = document.createElement('div'); d.innerHTML = `<dt><i${g[2] ? ' style="background:var(--acc)"' : ''}></i>${g[0]}</dt><dd>${g[1]}</dd>`; $('gloss').appendChild(d); });
+
+  // check
+  const reveal = $('reveal'), hint = $('hint'), verdict = $('verdict'), card = $('check-card'), choices = [...document.querySelectorAll('.choice')];
+  let guess = null;
+  choices.forEach(b => b.addEventListener('click', () => { if (b.classList.contains('done')) return; guess = b.dataset.guess; choices.forEach(x => x.setAttribute('aria-checked', String(x === b))); reveal.disabled = false; hint.hidden = true; }));
+  reveal.addEventListener('click', () => {
+    const right = guess === 'worse';
+    choices.forEach(x => { x.classList.add('done'); x.disabled = true; if (x.dataset.guess === 'worse') x.classList.add('right'); else if (x.dataset.guess === guess) x.classList.add('wrong'); });
+    const why = (choices.find(x => x.dataset.guess === guess) || {}).dataset;
+    verdict.innerHTML = (right ? '<span class="badge ok">正解</span>' : '<span class="badge no">惜しい</span>') + (right ? '' : (why.why || '') + ' ')
+      + '<b>処理なしより悪化しました。</b>処理なしの 0.447 に対して、0.628 になりました。ただし言語と機器が同時に変わっているので、2つの寄与は分けていません。';
+    verdict.hidden = false; reveal.hidden = true; card.hidden = false;
+    const svg = $('pq'); clear(svg);
+    T(svg, 20, 24, 'Whisper-small の CER（TAPS test）', 'tb');
+    T(svg, 20, 74, '処理なし', 't'); bar(svg, 190, 54, .447 * 480, 28, 'none'); T(svg, 190 + .447 * 480 + 10, 75, '0.447', 'tm');
+    TL(svg, 20, 118, ['VibraVox で適応した', '生成モデル（1回の生成）'], 'ts', 16); bar(svg, 190, 104, .628 * 480, 28, 'bad'); T(svg, 190 + .628 * 480 + 10, 125, '0.628', 'tm');
+    L(svg, 190, 40, 190, 144, 'ln');
+  });
+
+  // Replay buttons: add one to every picture card (re-runs the load-in and the bar growth)
+  document.querySelectorAll('.card.scroll, .quiz .pic').forEach(c => {
+    const svg = c.querySelector('svg.play'); if (!svg) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'replay'; b.textContent = 'もう一度'; b.setAttribute('aria-label', 'この図をもう一度表示する');
+    b.addEventListener('click', () => { svg.classList.remove('play'); void svg.getBoundingClientRect(); svg.classList.add('play'); });
+    c.appendChild(b);
+  });
+})();
+</script>
